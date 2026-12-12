@@ -1,3 +1,5 @@
+mod explorer;
+
 use bevy::prelude::*;
 
 #[bevy_main]
@@ -37,7 +39,9 @@ pub fn main() {
         ))
         .insert_resource(bevy::winit::WinitSettings::desktop_app())
         .insert_resource(ClearColor(Color::srgb(0.055, 0.055, 0.055)))
+        .insert_resource(explorer::Explorer::new())
         .add_systems(Startup, setup)
+        .add_systems(Update, (explorer::input, explorer::redraw).chain())
         .run();
 }
 
@@ -51,13 +55,13 @@ fn fullscreen() {
 
 fn setup(mut commands: Commands) {
     commands.spawn(Camera2d);
-    commands.spawn(Node {
+    commands.spawn((explorer::ScreenRoot, Node {
         width: percent(100), height: percent(100),
         justify_content: JustifyContent::FlexStart,
         align_items: AlignItems::Start,
         padding: UiRect::all(px(16)),
         ..default()
-    }).with_children(|screen| {
+    })).with_children(|screen| {
         screen.spawn((
             Node {
                 width: percent(100),
@@ -123,6 +127,7 @@ fn setup(mut commands: Commands) {
                     TextColor(Color::srgb(0.56, 0.56, 0.56)),
                 ));
                 row.spawn((
+                    explorer::Action::Launch,
                     Node {
                         min_width: px(156), height: px(56),
                         align_items: AlignItems::Center, justify_content: JustifyContent::Center,
