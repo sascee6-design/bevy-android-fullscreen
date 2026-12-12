@@ -145,17 +145,25 @@ jobs:
           /usr/local/lib/android/sdk/platform-tools/adb shell wm density 160
           /usr/local/lib/android/sdk/platform-tools/adb install -r delivery/x86_64/bevy-fullscreen.apk
           /usr/local/lib/android/sdk/platform-tools/adb shell am start -W -n com.sascee6.bevyfullscreen/android.app.NativeActivity
-          sleep 30
+          for attempt in $(seq 1 60); do
+            /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p > preview/landing.png
+            if [ "$(wc -c < preview/landing.png)" -gt 12000 ]; then break; fi
+            sleep 2
+          done
+          test "$(wc -c < preview/landing.png)" -gt 12000
           /usr/local/lib/android/sdk/platform-tools/adb shell pidof com.sascee6.bevyfullscreen
-          /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p > preview/landing.png
           /usr/local/lib/android/sdk/platform-tools/adb shell input tap 1150 155
-          sleep 8
+          for attempt in $(seq 1 30); do
+            /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p > preview/screenshot.png
+            if [ "$(wc -c < preview/screenshot.png)" -gt 12000 ]; then break; fi
+            sleep 2
+          done
           /usr/local/lib/android/sdk/platform-tools/adb shell pidof com.sascee6.bevyfullscreen
-          /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p > preview/screenshot.png
           /usr/local/lib/android/sdk/platform-tools/adb logcat -d > preview/logcat.txt
           grep -i -E 'panicked|panic|fatal|bevy|wgpu|nativeactivity|androidruntime' preview/logcat.txt | tail -120 || true
           test "$(wc -c < preview/landing.png)" -gt 12000
           test "$(wc -c < preview/screenshot.png)" -gt 12000
+          ! grep -q 'ANR in com.sascee6.bevyfullscreen' preview/logcat.txt
           wc -c delivery/arm64/bevy-fullscreen.apk delivery/x86_64/bevy-fullscreen.apk > preview/sizes.txt
       - name: Upload Preview
         if: always()
