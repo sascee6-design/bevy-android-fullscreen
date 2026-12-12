@@ -22,7 +22,7 @@ jobs:
           ! grep -q '^wgpu-types[[:space:]]*=' Cargo.toml
       - name: Install pinned nightly Rust and Android target
         run: |
-          rustup toolchain install nightly-2026-12-10 --profile minimal --target aarch64-linux-android
+          rustup toolchain install nightly-2026-12-10 --profile minimal --target aarch64-linux-android --target x86_64-linux-android
           rustup default nightly-2026-12-10
           rustc --version
       - name: Install APK packager
@@ -67,17 +67,64 @@ jobs:
           CARGO_APK_RELEASE_KEYSTORE="$RUNNER_TEMP/bevy-release.p12" \
           CARGO_APK_RELEASE_KEYSTORE_PASSWORD='${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' \
           cargo apk2 build --release --target aarch64-linux-android
-      - name: Generate checksums
+      - name: Save arm64 APK
         run: |
-          mkdir -p delivery
-          cp target/release/apk/bevy-fullscreen.apk delivery/
-          cp Cargo.lock delivery/
-          cd delivery
-          sha256sum bevy-fullscreen.apk Cargo.lock > SHA256SUMS
-      - name: Upload APK
+          mkdir -p delivery/arm64 delivery/x86_64 preview
+          cp target/release/apk/bevy-fullscreen.apk delivery/arm64/
+      - name: Compile and sign Android x86_64 APK
+        run: |
+          ANDROID_NDK_ROOT=/usr/local/lib/android/sdk/ndk/27.3.13750724 \
+          CARGO_APK_RELEASE_KEYSTORE="$RUNNER_TEMP/bevy-release.p12" \
+          CARGO_APK_RELEASE_KEYSTORE_PASSWORD='${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' \
+          cargo apk2 build --release --target x86_64-linux-android
+          cp target/release/apk/bevy-fullscreen.apk delivery/x86_64/
+      - name: Verify release APK signatures and checksums
+        run: |
+          test -s Cargo.lock
+          for arch in arm64 x86_64; do
+            cp Cargo.lock "delivery/$arch/Cargo.lock"
+            /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner verify --verbose "delivery/$arch/bevy-fullscreen.apk"
+            (cd "delivery/$arch" && sha256sum bevy-fullscreen.apk Cargo.lock > SHA256SUMS)
+          done
+      - name: Install emulator and system image
+        run: |
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          echo no | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force --name daylight --package 'system-images;android-35;google_apis;x86_64'
+      - name: Smoke test and screenshot
+        timeout-minutes: 15
+        run: |
+          /usr/local/lib/android/sdk/emulator/emulator -avd daylight -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          /usr/local/lib/android/sdk/platform-tools/adb wait-for-device
+          timeout 300 bash -c 'until [ "$(/usr/local/lib/android/sdk/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          /usr/local/lib/android/sdk/platform-tools/adb shell input keyevent 82
+          /usr/local/lib/android/sdk/platform-tools/adb install -r delivery/x86_64/bevy-fullscreen.apk
+          /usr/local/lib/android/sdk/platform-tools/adb shell am start -W -n com.sascee6.bevyfullscreen/android.app.NativeActivity
+          sleep 30
+          /usr/local/lib/android/sdk/platform-tools/adb shell pidof com.sascee6.bevyfullscreen
+          /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p > preview/screenshot.png
+          test -s preview/screenshot.png
+          wc -c delivery/arm64/bevy-fullscreen.apk delivery/x86_64/bevy-fullscreen.apk > preview/sizes.txt
+      - name: Upload arm64
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: aarch64-Android-bevy-android-fullscreen-Daylight-v0.0.0.0.0.0-s1
-          path: delivery/
+          path: delivery/arm64/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload x86_64
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: x86_64-Android-bevy-android-fullscreen-Daylight-v0.0.0.0.0.0-s1
+          path: delivery/x86_64/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Preview
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Preview
+          path: preview/
           if-no-files-found: error
           retention-days: 30
