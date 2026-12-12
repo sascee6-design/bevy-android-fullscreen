@@ -3,14 +3,13 @@ name = "bevy-android-fullscreen"
 version = "0.1.0"
 edition = "2024"
 publish = false
+autobins = false
 
 [lib]
 name = "bevy_android_fullscreen"
 crate-type = ["cdylib"]
+path = "src/main.rs"
 
 [dependencies]
-bevy = { git = "https://github.com/bevyengine/bevy.git", rev = "a0577b5c6a7b208719dd761c5c6a7a539e472a97", default-features = false, features = [
-    "std", "async_executor", "multi_threaded", "default_font",
-    "bevy_log", "bevy_winit", "android-native-activity", "bevy_input_focus",
-    "bevy_ui_render",
-] }
+bevy = { git = "https://github.com/bevyengine/bevy.git", rev = "a0577b5c6a7b208719dd761c5c6a7a539e472a97", default-features = false }
+Subsystem_for_Arxumbra = { package = "subsystem-for-arxumbra", path = "Crates/Subsystem-for-Arxumbra" }

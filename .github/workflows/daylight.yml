@@ -36,7 +36,7 @@ jobs:
           test -f .github/workflows/daylight.yml
           test ! -f README.md && test ! -f .gitignore && test ! -f rust-toolchain.toml
           test -f .agents/skills/rust-patterns/SKILL.md
-          ! grep -R -n -E '(^|[[:space:]])//|/\*|#\[doc' --include='*.rs' src
+          ! grep -R -n -E '(^|[[:space:]])//|/\*|#\[doc' --include='*.rs' src Crates
           ! grep -q '^\[profile\.' Cargo.toml
           ! grep -q '^wgpu-types[[:space:]]*=' Cargo.toml
       - name: Install pinned nightly Rust and Android target

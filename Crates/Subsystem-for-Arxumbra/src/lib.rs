@@ -2,8 +2,8 @@ mod explorer;
 
 use bevy::prelude::*;
 
-#[bevy_main]
-pub fn main() {
+#[allow(non_snake_case)]
+pub fn Window_initialization() {
     #[cfg(target_os = "android")]
     fullscreen();
 
