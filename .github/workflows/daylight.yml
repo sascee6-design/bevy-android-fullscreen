@@ -134,7 +134,7 @@ jobs:
           test -s "$HOME/.android/avd/daylight.ini"
           test -s "$HOME/.android/avd/daylight.avd/config.ini"
       - name: Smoke test and screenshot
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: |
           ANDROID_AVD_HOME="$HOME/.android/avd" /usr/local/lib/android/sdk/emulator/emulator -avd daylight -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
           trap 'cat "$RUNNER_TEMP/emulator.log"' EXIT
@@ -144,8 +144,13 @@ jobs:
           /usr/local/lib/android/sdk/platform-tools/adb shell wm size 1280x720
           /usr/local/lib/android/sdk/platform-tools/adb shell wm density 160
           /usr/local/lib/android/sdk/platform-tools/adb install -r delivery/x86_64/bevy-fullscreen.apk
+          sleep 10
           /usr/local/lib/android/sdk/platform-tools/adb shell am start -W -n com.sascee6.bevyfullscreen/android.app.NativeActivity
           for attempt in $(seq 1 60); do
+            if ! /usr/local/lib/android/sdk/platform-tools/adb shell dumpsys window windows | grep -q 'Splash Screen com.sascee6.bevyfullscreen'; then break; fi
+            sleep 2
+          done
+          for attempt in $(seq 1 45); do
             /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p > preview/landing.png
             if [ "$(wc -c < preview/landing.png)" -gt 12000 ]; then break; fi
             sleep 2
@@ -155,7 +160,7 @@ jobs:
           /usr/local/lib/android/sdk/platform-tools/adb shell input tap 1150 155
           for attempt in $(seq 1 30); do
             /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p > preview/screenshot.png
-            if [ "$(wc -c < preview/screenshot.png)" -gt 12000 ]; then break; fi
+            if [ "$(wc -c < preview/screenshot.png)" -gt 12000 ] && ! cmp -s preview/landing.png preview/screenshot.png; then break; fi
             sleep 2
           done
           /usr/local/lib/android/sdk/platform-tools/adb shell pidof com.sascee6.bevyfullscreen
@@ -163,6 +168,7 @@ jobs:
           grep -i -E 'panicked|panic|fatal|bevy|wgpu|nativeactivity|androidruntime' preview/logcat.txt | tail -120 || true
           test "$(wc -c < preview/landing.png)" -gt 12000
           test "$(wc -c < preview/screenshot.png)" -gt 12000
+          ! cmp -s preview/landing.png preview/screenshot.png
           ! grep -q 'ANR in com.sascee6.bevyfullscreen' preview/logcat.txt
           wc -c delivery/arm64/bevy-fullscreen.apk delivery/x86_64/bevy-fullscreen.apk > preview/sizes.txt
       - name: Upload Preview
