@@ -7,7 +7,13 @@ compile_error!("Unsupported target operating system");
 
 #[allow(non_snake_case)]
 pub fn Window_initialization() {
-    initialize_platform();
+    #[cfg(target_os = "android")]
+    {
+        use bevy::android::{android_activity::WindowManagerFlags, ANDROID_APP};
+        if let Some(app) = ANDROID_APP.get() {
+            app.set_window_flags(WindowManagerFlags::FULLSCREEN, WindowManagerFlags::FORCE_NOT_FULLSCREEN);
+        }
+    }
 
     let mut window_plugin = bevy::window::WindowPlugin::default();
     if let Some(window) = &mut window_plugin.primary_window {
@@ -55,17 +61,6 @@ pub fn Window_initialization() {
 
 #[allow(non_snake_case)]
 pub fn Render_initialization() {}
-
-#[cfg(any(target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows"))]
-fn initialize_platform() {}
-
-#[cfg(target_os = "android")]
-fn initialize_platform() {
-    use bevy::android::{android_activity::WindowManagerFlags, ANDROID_APP};
-    if let Some(app) = ANDROID_APP.get() {
-        app.set_window_flags(WindowManagerFlags::FULLSCREEN, WindowManagerFlags::FORCE_NOT_FULLSCREEN);
-    }
-}
 
 fn setup(mut commands: Commands) {
     commands.spawn(Camera2d);
