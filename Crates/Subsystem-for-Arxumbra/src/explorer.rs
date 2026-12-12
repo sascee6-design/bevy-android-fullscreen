@@ -1,6 +1,7 @@
 use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
 use bevy::prelude::*;
 use bevy::ui::CalculatedClip;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 #[cfg(target_os = "android")]
@@ -22,7 +23,7 @@ pub struct List;
 pub enum Action {
     Launch,
     Parent,
-    Open(PathBuf),
+    Open(usize),
     Unavailable,
 }
 
@@ -37,7 +38,7 @@ pub struct Explorer {
 }
 
 struct Entry {
-    path: PathBuf,
+    raw_name: OsString,
     name: String,
     category: u8,
     sort_key: String,
@@ -55,12 +56,13 @@ impl Explorer {
             Ok(directory) => {
                 let mut entries = Vec::new();
                 for item in directory.flatten() {
-                    let path = item.path();
-                    let Ok(metadata) = path.symlink_metadata() else { continue };
-                    let name = item.file_name().to_string_lossy().into_owned();
+                    let Ok(kind) = item.file_type() else { continue };
+                    let raw_name = item.file_name();
+                    let name = raw_name.to_string_lossy().into_owned();
                     let sort_key = name.to_lowercase();
-                    let category = if metadata.is_dir() { 1 } else if archive(&sort_key) { 0 } else { 2 };
-                    entries.push(Entry { path, name, category, sort_key, size: metadata.len() });
+                    let category = if kind.is_dir() { 1 } else if archive(&sort_key) { 0 } else { 2 };
+                    let size = if kind.is_file() { item.metadata().map_or(0, |metadata| metadata.len()) } else { 0 };
+                    entries.push(Entry { raw_name, name, category, sort_key, size });
                 }
                 entries.sort_unstable_by(|a, b| a.category.cmp(&b.category).then_with(|| a.sort_key.cmp(&b.sort_key)).then_with(|| a.name.cmp(&b.name)));
                 self.path = path.to_path_buf();
@@ -108,7 +110,7 @@ pub fn input(
         match action {
             Action::Launch => { explorer.active = true; let root = explorer.root.clone(); explorer.navigate(&root); }
             Action::Parent => { let root = &explorer.root; let path = explorer.path.parent().filter(|parent| parent.starts_with(root)).unwrap_or(root).to_path_buf(); explorer.navigate(&path); }
-            Action::Open(path) => explorer.navigate(path),
+            Action::Open(index) => { if let Some(entry) = explorer.entries.get(*index) { let path = explorer.path.join(&entry.raw_name); explorer.navigate(&path); } },
             Action::Unavailable => { explorer.message = "External file opening is not supported.".into(); explorer.revision = explorer.revision.wrapping_add(1); }
         }
         break;
@@ -139,8 +141,8 @@ pub fn redraw(mut commands: Commands, explorer: Res<Explorer>, roots: Query<Enti
                 .with_children(|heading| { label(heading, "NAME", 13.0, Color::srgb(0.48, 0.48, 0.48)); label(heading, "SIZE", 13.0, Color::srgb(0.48, 0.48, 0.48)); });
             panel.spawn((List, ScrollPosition(Vec2::ZERO), Node { width: percent(100), flex_grow: 1.0, min_height: px(0), flex_direction: FlexDirection::Column, overflow: Overflow::scroll_y(), ..default() }))
             .with_children(|list| {
-                for entry in &explorer.entries {
-                    let action = if entry.category == 1 { Action::Open(entry.path.clone()) } else { Action::Unavailable };
+                for (index, entry) in explorer.entries.iter().enumerate() {
+                    let action = if entry.category == 1 { Action::Open(index) } else { Action::Unavailable };
                     let icon = if entry.category == 0 { "[ZIP]" } else if entry.category == 1 { "[DIR]" } else { "[FILE]" };
                     let title = format!("{}  {}", icon, entry.name);
                     let size = if entry.category == 1 { String::new() } else { format_size(entry.size) };

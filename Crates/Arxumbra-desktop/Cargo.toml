@@ -1,0 +1,8 @@
+[package]
+name = "arxumbra"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+Subsystem_for_Arxumbra = { package = "subsystem-for-arxumbra", path = "../Subsystem-for-Arxumbra" }

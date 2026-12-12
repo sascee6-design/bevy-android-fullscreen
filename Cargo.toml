@@ -10,14 +10,6 @@ name = "bevy_android_fullscreen"
 crate-type = ["cdylib"]
 path = "src/main.rs"
 
-[[bin]]
-name = "arxumbra"
-path = "src/desktop.rs"
-required-features = ["desktop"]
-
-[features]
-desktop = []
-
 [dependencies]
 bevy = { git = "https://github.com/bevyengine/bevy.git", rev = "a0577b5c6a7b208719dd761c5c6a7a539e472a97", default-features = false }
 Subsystem_for_Arxumbra = { package = "subsystem-for-arxumbra", path = "Crates/Subsystem-for-Arxumbra" }
