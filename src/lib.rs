@@ -20,7 +20,7 @@ pub fn main() {
             bevy::window::WindowPlugin::default(),
             bevy::a11y::AccessibilityPlugin,
             bevy::asset::AssetPlugin::default(),
-            bevy::winit::WinitPlugin::default(),
+            bevy::winit::WinitPlugin { run_on_any_thread: false },
         ))
         .add_plugins((
             bevy::render::RenderPlugin::default(),
@@ -72,7 +72,6 @@ fn setup(mut commands: Commands) {
             card.spawn(Node {
                 align_items: AlignItems::Center, column_gap: px(20), ..default()
             }).with_children(|header| {
-                // Folder icon is built from native UI primitives; no icon assets or font glyphs.
                 header.spawn(Node {
                     width: px(42), height: px(38), position_type: PositionType::Relative,
                     flex_shrink: 0.0, ..default()
@@ -123,7 +122,6 @@ fn setup(mut commands: Commands) {
                     TextFont { font_size: FontSize::Px(18.0), ..default() },
                     TextColor(Color::srgb(0.56, 0.56, 0.56)),
                 ));
-                // This button is deliberately inert: no click handler or action.
                 row.spawn((
                     Node {
                         min_width: px(156), height: px(56),
@@ -134,7 +132,6 @@ fn setup(mut commands: Commands) {
                     BackgroundColor(Color::srgb(0.20, 0.20, 0.20)),
                     BorderColor::all(Color::srgb(0.34, 0.34, 0.34)),
                 )).with_children(|button| {
-                    // Stylized rocket drawn as a small pill and its fins.
                     button.spawn(Node { position_type: PositionType::Relative, width: px(22), height: px(29), ..default() })
                         .with_children(|icon| {
                             icon.spawn((

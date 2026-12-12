@@ -1,15 +1,25 @@
-name: Android APK
+name: Daylight
 on:
   push:
+    branches: [remaster-v1]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Check repository invariants
+        run: |
+          test "$(find .github/workflows -type f | wc -l)" -eq 1
+          test -f .github/workflows/daylight.yml
+          test ! -f README.md && test ! -f .gitignore && test ! -f rust-toolchain.toml
+          test -f .agents/skills/rust-patterns/SKILL.md
+          ! grep -R -n -E '(^|[[:space:]])//|/\*|#\[doc' --include='*.rs' src
+          ! grep -q '^\[profile\.' Cargo.toml
+          ! grep -q '^wgpu-types[[:space:]]*=' Cargo.toml
       - name: Install pinned nightly Rust and Android target
         run: |
           rustup toolchain install nightly-2026-12-10 --profile minimal --target aarch64-linux-android
@@ -52,15 +62,22 @@ jobs:
       - name: Compile, package and sign release APK
         run: |
           mkdir -p .cargo
-          printf '[profile.release]\nopt-level = 3\nlto = "thin"\ncodegen-units = 1\nstrip = "symbols"\ndebug = false\ndebug-assertions = false\nincremental = false\npanic = "abort"\n' > .cargo/config.toml
+          printf '[profile.release]\nopt-level = 3\nlto = "fat"\ncodegen-units = 1\nstrip = "symbols"\ndebug = false\ndebug-assertions = false\nincremental = false\npanic = "abort"\n' > .cargo/config.toml
           ANDROID_NDK_ROOT=/usr/local/lib/android/sdk/ndk/27.3.13750724 \
           CARGO_APK_RELEASE_KEYSTORE="$RUNNER_TEMP/bevy-release.p12" \
           CARGO_APK_RELEASE_KEYSTORE_PASSWORD='${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' \
           cargo apk2 build --release --target aarch64-linux-android
+      - name: Generate checksums
+        run: |
+          mkdir -p delivery
+          cp target/release/apk/bevy-fullscreen.apk delivery/
+          cp Cargo.lock delivery/
+          cd delivery
+          sha256sum bevy-fullscreen.apk Cargo.lock > SHA256SUMS
       - name: Upload APK
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: bevy-fullscreen-release
-          path: target/release/apk/bevy-fullscreen.apk
+          name: aarch64-Android-bevy-android-fullscreen-Daylight-v0.0.0.0.0.0-s1
+          path: delivery/
           if-no-files-found: error
           retention-days: 30
