@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 pub struct ScreenRoot;
 
 #[derive(Component)]
-struct List;
+pub struct List;
 
 #[derive(Component)]
 pub enum Action {
@@ -30,6 +30,7 @@ struct Entry {
     path: PathBuf,
     name: String,
     category: u8,
+    sort_key: String,
     size: u64,
 }
 
@@ -47,9 +48,10 @@ impl Explorer {
                     let path = item.path();
                     let name = item.file_name().to_string_lossy().into_owned();
                     let category = if metadata.is_dir() { 1 } else if archive(&name) { 0 } else { 2 };
-                    entries.push(Entry { path, name, category, size: metadata.len() });
+                    let sort_key = name.to_lowercase();
+                    entries.push(Entry { path, name, category, sort_key, size: metadata.len() });
                 }
-                entries.sort_unstable_by(|a, b| a.category.cmp(&b.category).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())).then_with(|| a.name.cmp(&b.name)));
+                entries.sort_unstable_by(|a, b| a.category.cmp(&b.category).then_with(|| a.sort_key.cmp(&b.sort_key)).then_with(|| a.name.cmp(&b.name)));
                 self.path = path.to_path_buf();
                 self.entries = entries;
                 self.message.clear();

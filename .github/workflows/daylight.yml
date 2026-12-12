@@ -141,6 +141,10 @@ jobs:
           /usr/local/lib/android/sdk/platform-tools/adb shell am start -W -n com.sascee6.bevyfullscreen/android.app.NativeActivity
           sleep 30
           /usr/local/lib/android/sdk/platform-tools/adb shell pidof com.sascee6.bevyfullscreen
+          /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p > preview/landing.png
+          /usr/local/lib/android/sdk/platform-tools/adb shell input tap 90 195
+          sleep 8
+          /usr/local/lib/android/sdk/platform-tools/adb shell pidof com.sascee6.bevyfullscreen
           /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p > preview/screenshot.png
           test -s preview/screenshot.png
           wc -c delivery/arm64/bevy-fullscreen.apk delivery/x86_64/bevy-fullscreen.apk > preview/sizes.txt
