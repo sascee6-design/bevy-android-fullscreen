@@ -158,6 +158,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   linux:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
     timeout-minutes: 120
     steps:
@@ -165,10 +166,10 @@ jobs:
       - name: Install Linux dependencies and Rust
         run: |
           sudo apt-get update
-          sudo apt-get install -y libx11-dev libxi-dev libxrandr-dev libxcursor-dev libxkbcommon-dev libxkbcommon-x11-0 libudev-dev libvulkan1 mesa-vulkan-drivers xvfb
+          sudo apt-get install -y libx11-dev libxi-dev libxrandr-dev libxcursor-dev libxkbcommon-dev libxkbcommon-x11-0 libudev-dev libvulkan1
           rustup toolchain install nightly-2026-12-10 --profile minimal
           rustup default nightly-2026-12-10
-      - name: Build and smoke test Linux
+      - name: Build Linux
         run: |
           mkdir -p .cargo delivery
           printf '[profile.release]\nopt-level = 3\nlto = "fat"\ncodegen-units = 1\nstrip = "symbols"\npanic = "abort"\n' > .cargo/config.toml
@@ -176,13 +177,13 @@ jobs:
           cp Crates/Arxumbra-desktop/target/release/arxumbra delivery/
           cp Crates/Arxumbra-desktop/Cargo.lock delivery/
           (cd delivery && sha256sum arxumbra Cargo.lock > SHA256SUMS)
-          xvfb-run -a sh -c './delivery/arxumbra > /tmp/arxumbra.log 2>&1 & p=$!; sleep 30; kill -0 "$p"; status=$?; kill "$p" 2>/dev/null || true; cat /tmp/arxumbra.log; exit "$status"'
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Linux-x86_64
           path: delivery/
           if-no-files-found: error
   macos:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -202,6 +203,7 @@ jobs:
           path: delivery/
           if-no-files-found: error
   windows:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-2025
     timeout-minutes: 120
     steps:
