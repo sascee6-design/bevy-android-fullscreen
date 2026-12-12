@@ -56,6 +56,24 @@ impl Explorer {
                 self.entries = entries;
                 self.message.clear();
             }
+            Err(error) if path == Path::new("/") => {
+                let mut candidates = vec![PathBuf::from("/system"), PathBuf::from("/proc"), PathBuf::from("/storage/emulated/0"), PathBuf::from("/sdcard")];
+                #[cfg(target_os = "android")]
+                if let Some(app) = bevy::android::ANDROID_APP.get() {
+                    if let Some(path) = app.internal_data_path() { candidates.push(path); }
+                    if let Some(path) = app.external_data_path() { candidates.push(path); }
+                }
+                let mut entries = Vec::new();
+                for candidate in candidates {
+                    if std::fs::read_dir(&candidate).is_err() || entries.iter().any(|entry: &Entry| entry.path == candidate) { continue; }
+                    let name = candidate.to_string_lossy().into_owned();
+                    entries.push(Entry { path: candidate, sort_key: name.to_lowercase(), name, category: 1, size: 0 });
+                }
+                entries.sort_unstable_by(|a, b| a.sort_key.cmp(&b.sort_key));
+                self.path = path.to_path_buf();
+                self.entries = entries;
+                self.message = format!("Root access restricted ({error}); showing accessible locations.");
+            }
             Err(error) => self.message = format!("Cannot open {}: {}", path.display(), error),
         }
         self.revision = self.revision.wrapping_add(1);
