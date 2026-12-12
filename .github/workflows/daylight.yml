@@ -148,9 +148,13 @@ jobs:
           sleep 8
           /usr/local/lib/android/sdk/platform-tools/adb shell pidof com.sascee6.bevyfullscreen
           /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p > preview/screenshot.png
-          test -s preview/screenshot.png
+          /usr/local/lib/android/sdk/platform-tools/adb logcat -d > preview/logcat.txt
+          grep -i -E 'panicked|panic|fatal|bevy|wgpu|nativeactivity|androidruntime' preview/logcat.txt | tail -120 || true
+          test "$(wc -c < preview/landing.png)" -gt 12000
+          test "$(wc -c < preview/screenshot.png)" -gt 12000
           wc -c delivery/arm64/bevy-fullscreen.apk delivery/x86_64/bevy-fullscreen.apk > preview/sizes.txt
       - name: Upload Preview
+        if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: Preview
