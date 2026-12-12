@@ -137,12 +137,14 @@ jobs:
           timeout 180 /usr/local/lib/android/sdk/platform-tools/adb wait-for-device
           timeout 300 bash -c 'until [ "$(/usr/local/lib/android/sdk/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
           /usr/local/lib/android/sdk/platform-tools/adb shell input keyevent 82
+          /usr/local/lib/android/sdk/platform-tools/adb shell wm size 1280x720
+          /usr/local/lib/android/sdk/platform-tools/adb shell wm density 160
           /usr/local/lib/android/sdk/platform-tools/adb install -r delivery/x86_64/bevy-fullscreen.apk
           /usr/local/lib/android/sdk/platform-tools/adb shell am start -W -n com.sascee6.bevyfullscreen/android.app.NativeActivity
           sleep 30
           /usr/local/lib/android/sdk/platform-tools/adb shell pidof com.sascee6.bevyfullscreen
           /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p > preview/landing.png
-          /usr/local/lib/android/sdk/platform-tools/adb shell input tap 90 195
+          /usr/local/lib/android/sdk/platform-tools/adb shell input tap 1150 155
           sleep 8
           /usr/local/lib/android/sdk/platform-tools/adb shell pidof com.sascee6.bevyfullscreen
           /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p > preview/screenshot.png

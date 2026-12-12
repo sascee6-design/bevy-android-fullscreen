@@ -3,6 +3,8 @@ use bevy::prelude::*;
 use bevy::ui::CalculatedClip;
 use std::path::{Path, PathBuf};
 
+const STORAGE_ROOT: &str = "/storage/emulated/0";
+
 #[derive(Component)]
 pub struct ScreenRoot;
 
@@ -36,7 +38,7 @@ struct Entry {
 
 impl Explorer {
     pub fn new() -> Self {
-        Self { active: false, path: PathBuf::from("/"), entries: Vec::new(), message: String::new(), revision: 0 }
+        Self { active: false, path: PathBuf::from(STORAGE_ROOT), entries: Vec::new(), message: String::new(), revision: 0 }
     }
 
     fn navigate(&mut self, path: &Path) {
@@ -44,10 +46,11 @@ impl Explorer {
             Ok(directory) => {
                 let mut entries = Vec::new();
                 for item in directory.flatten() {
+                    let Ok(link_metadata) = item.path().symlink_metadata() else { continue };
                     let Ok(metadata) = item.metadata() else { continue };
                     let path = item.path();
                     let name = item.file_name().to_string_lossy().into_owned();
-                    let category = if metadata.is_dir() { 1 } else if archive(&name) { 0 } else { 2 };
+                    let category = if metadata.is_dir() && !link_metadata.file_type().is_symlink() { 1 } else if archive(&name) { 0 } else { 2 };
                     let sort_key = name.to_lowercase();
                     entries.push(Entry { path, name, category, sort_key, size: metadata.len() });
                 }
@@ -55,24 +58,6 @@ impl Explorer {
                 self.path = path.to_path_buf();
                 self.entries = entries;
                 self.message.clear();
-            }
-            Err(error) if path == Path::new("/") => {
-                let mut candidates = vec![PathBuf::from("/system"), PathBuf::from("/proc"), PathBuf::from("/storage/emulated/0"), PathBuf::from("/sdcard")];
-                #[cfg(target_os = "android")]
-                if let Some(app) = bevy::android::ANDROID_APP.get() {
-                    if let Some(path) = app.internal_data_path() { candidates.push(path); }
-                    if let Some(path) = app.external_data_path() { candidates.push(path); }
-                }
-                let mut entries = Vec::new();
-                for candidate in candidates {
-                    if std::fs::read_dir(&candidate).is_err() || entries.iter().any(|entry: &Entry| entry.path == candidate) { continue; }
-                    let name = candidate.to_string_lossy().into_owned();
-                    entries.push(Entry { path: candidate, sort_key: name.to_lowercase(), name, category: 1, size: 0 });
-                }
-                entries.sort_unstable_by(|a, b| a.sort_key.cmp(&b.sort_key));
-                self.path = path.to_path_buf();
-                self.entries = entries;
-                self.message = format!("Root access restricted ({error}); showing accessible locations.");
             }
             Err(error) => self.message = format!("Cannot open {}: {}", path.display(), error),
         }
@@ -114,8 +99,8 @@ pub fn input(
     for (action, node, transform, clip) in &actions {
         if !node.contains_point(*transform, point) || clip.is_some_and(|clip| !clip.contains_point(point)) { continue; }
         match action {
-            Action::Launch => { explorer.active = true; explorer.navigate(Path::new("/")); }
-            Action::Parent => { let path = explorer.path.parent().unwrap_or(Path::new("/")).to_path_buf(); explorer.navigate(&path); }
+            Action::Launch => { explorer.active = true; explorer.navigate(Path::new(STORAGE_ROOT)); }
+            Action::Parent => { let root = Path::new(STORAGE_ROOT); let path = explorer.path.parent().filter(|parent| parent.starts_with(root)).unwrap_or(root).to_path_buf(); explorer.navigate(&path); }
             Action::Open(path) => explorer.navigate(path),
             Action::Unavailable => { explorer.message = "Opening files externally is unavailable without Android system APIs.".into(); explorer.revision = explorer.revision.wrapping_add(1); }
         }
