@@ -16,9 +16,12 @@ jobs:
           sudo chmod a+rw /dev/kvm
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
           /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
-          echo no | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force --name daylight --package 'system-images;android-35;google_apis;x86_64'
+          mkdir -p "$HOME/.android/avd"
+          printf 'no\n' | ANDROID_AVD_HOME="$HOME/.android/avd" /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force --name daylight --package 'system-images;android-35;google_apis;x86_64' --path "$HOME/.android/avd/daylight.avd"
+          test -s "$HOME/.android/avd/daylight.ini"
+          test -s "$HOME/.android/avd/daylight.avd/config.ini"
           trap 'cat "$RUNNER_TEMP/emulator.log"' EXIT
-          /usr/local/lib/android/sdk/emulator/emulator -avd daylight -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ANDROID_AVD_HOME="$HOME/.android/avd" /usr/local/lib/android/sdk/emulator/emulator -avd daylight -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
           timeout 180 /usr/local/lib/android/sdk/platform-tools/adb wait-for-device
           timeout 300 bash -c 'until [ "$(/usr/local/lib/android/sdk/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
   build:
@@ -122,11 +125,14 @@ jobs:
           sudo chmod a+rw /dev/kvm
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
           /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
-          echo no | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force --name daylight --package 'system-images;android-35;google_apis;x86_64'
+          mkdir -p "$HOME/.android/avd"
+          printf 'no\n' | ANDROID_AVD_HOME="$HOME/.android/avd" /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd --force --name daylight --package 'system-images;android-35;google_apis;x86_64' --path "$HOME/.android/avd/daylight.avd"
+          test -s "$HOME/.android/avd/daylight.ini"
+          test -s "$HOME/.android/avd/daylight.avd/config.ini"
       - name: Smoke test and screenshot
         timeout-minutes: 15
         run: |
-          /usr/local/lib/android/sdk/emulator/emulator -avd daylight -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ANDROID_AVD_HOME="$HOME/.android/avd" /usr/local/lib/android/sdk/emulator/emulator -avd daylight -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
           trap 'cat "$RUNNER_TEMP/emulator.log"' EXIT
           timeout 180 /usr/local/lib/android/sdk/platform-tools/adb wait-for-device
           timeout 300 bash -c 'until [ "$(/usr/local/lib/android/sdk/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
