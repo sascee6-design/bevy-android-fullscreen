@@ -157,3 +157,67 @@ jobs:
           path: preview/
           if-no-files-found: error
           retention-days: 30
+  linux:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Install Linux dependencies and Rust
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxi-dev libxrandr-dev libxcursor-dev libxkbcommon-dev libudev-dev libvulkan1 mesa-vulkan-drivers xvfb
+          rustup toolchain install nightly-2026-12-10 --profile minimal
+          rustup default nightly-2026-12-10
+      - name: Build and smoke test Linux
+        run: |
+          mkdir -p .cargo delivery
+          printf '[profile.release]\nopt-level = 3\nlto = "fat"\ncodegen-units = 1\nstrip = "symbols"\npanic = "abort"\n' > .cargo/config.toml
+          cargo build --release --features desktop --bin arxumbra
+          cp target/release/arxumbra delivery/
+          cp Cargo.lock delivery/
+          (cd delivery && sha256sum arxumbra Cargo.lock > SHA256SUMS)
+          xvfb-run -a sh -c './delivery/arxumbra > /tmp/arxumbra.log 2>&1 & p=$!; sleep 30; kill -0 "$p"; status=$?; kill "$p" 2>/dev/null || true; cat /tmp/arxumbra.log; exit "$status"'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Linux-x86_64
+          path: delivery/
+          if-no-files-found: error
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Install Rust and build macOS
+        run: |
+          rustup toolchain install nightly-2026-12-10 --profile minimal
+          rustup default nightly-2026-12-10
+          mkdir -p .cargo delivery
+          printf '[profile.release]\nopt-level = 3\nlto = "fat"\ncodegen-units = 1\nstrip = "symbols"\npanic = "abort"\n' > .cargo/config.toml
+          cargo build --release --features desktop --bin arxumbra
+          cp target/release/arxumbra Cargo.lock delivery/
+          (cd delivery && shasum -a 256 arxumbra Cargo.lock > SHA256SUMS)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: macOS-arm64-unsigned
+          path: delivery/
+          if-no-files-found: error
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Install Rust and build Windows
+        shell: bash
+        run: |
+          rustup toolchain install nightly-2026-12-10 --profile minimal
+          rustup default nightly-2026-12-10
+          mkdir -p .cargo delivery
+          printf '[profile.release]\nopt-level = 3\nlto = "fat"\ncodegen-units = 1\nstrip = "symbols"\npanic = "abort"\n' > .cargo/config.toml
+          cargo build --release --features desktop --bin arxumbra
+          cp target/release/arxumbra.exe Cargo.lock delivery/
+          (cd delivery && sha256sum arxumbra.exe Cargo.lock > SHA256SUMS)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Windows-x86_64-unsigned
+          path: delivery/
+          if-no-files-found: error

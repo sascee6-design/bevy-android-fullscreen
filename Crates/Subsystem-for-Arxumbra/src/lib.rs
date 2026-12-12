@@ -5,6 +5,11 @@ use bevy::prelude::*;
 #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows")))]
 compile_error!("Unsupported target operating system");
 
+#[cfg(target_os = "ios")]
+#[allow(non_snake_case)]
+pub fn Window_initialization() {}
+
+#[cfg(not(target_os = "ios"))]
 #[allow(non_snake_case)]
 pub fn Window_initialization() {
     #[cfg(target_os = "android")]

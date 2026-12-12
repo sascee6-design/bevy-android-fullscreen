@@ -3,7 +3,14 @@ use bevy::prelude::*;
 use bevy::ui::CalculatedClip;
 use std::path::{Path, PathBuf};
 
-const STORAGE_ROOT: &str = "/storage/emulated/0";
+#[cfg(target_os = "android")]
+fn storage_root() -> PathBuf { PathBuf::from("/storage/emulated/0") }
+
+#[cfg(not(target_os = "android"))]
+fn storage_root() -> PathBuf {
+    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from).or_else(|| std::env::current_dir().ok()).unwrap_or_else(|| PathBuf::from("."))
+}
 
 #[derive(Component)]
 pub struct ScreenRoot;
@@ -22,6 +29,7 @@ pub enum Action {
 #[derive(Resource)]
 pub struct Explorer {
     active: bool,
+    root: PathBuf,
     path: PathBuf,
     entries: Vec<Entry>,
     message: String,
@@ -38,7 +46,8 @@ struct Entry {
 
 impl Explorer {
     pub fn new() -> Self {
-        Self { active: false, path: PathBuf::from(STORAGE_ROOT), entries: Vec::new(), message: String::new(), revision: 0 }
+        let root = storage_root();
+        Self { active: false, path: root.clone(), root, entries: Vec::new(), message: String::new(), revision: 0 }
     }
 
     fn navigate(&mut self, path: &Path) {
@@ -46,12 +55,11 @@ impl Explorer {
             Ok(directory) => {
                 let mut entries = Vec::new();
                 for item in directory.flatten() {
-                    let Ok(link_metadata) = item.path().symlink_metadata() else { continue };
-                    let Ok(metadata) = item.metadata() else { continue };
                     let path = item.path();
+                    let Ok(metadata) = path.symlink_metadata() else { continue };
                     let name = item.file_name().to_string_lossy().into_owned();
-                    let category = if metadata.is_dir() && !link_metadata.file_type().is_symlink() { 1 } else if archive(&name) { 0 } else { 2 };
                     let sort_key = name.to_lowercase();
+                    let category = if metadata.is_dir() { 1 } else if archive(&sort_key) { 0 } else { 2 };
                     entries.push(Entry { path, name, category, sort_key, size: metadata.len() });
                 }
                 entries.sort_unstable_by(|a, b| a.category.cmp(&b.category).then_with(|| a.sort_key.cmp(&b.sort_key)).then_with(|| a.name.cmp(&b.name)));
@@ -66,8 +74,7 @@ impl Explorer {
 }
 
 fn archive(name: &str) -> bool {
-    let lower = name.to_ascii_lowercase();
-    [".zip", ".7z", ".rar", ".tar", ".gz", ".bz2", ".xz", ".zst", ".tgz", ".apk"].iter().any(|ext| lower.ends_with(ext))
+    [".zip", ".7z", ".rar", ".tar", ".gz", ".bz2", ".xz", ".zst", ".tgz", ".apk"].iter().any(|ext| name.ends_with(ext))
 }
 
 pub fn input(
@@ -99,10 +106,10 @@ pub fn input(
     for (action, node, transform, clip) in &actions {
         if !node.contains_point(*transform, point) || clip.is_some_and(|clip| !clip.contains_point(point)) { continue; }
         match action {
-            Action::Launch => { explorer.active = true; explorer.navigate(Path::new(STORAGE_ROOT)); }
-            Action::Parent => { let root = Path::new(STORAGE_ROOT); let path = explorer.path.parent().filter(|parent| parent.starts_with(root)).unwrap_or(root).to_path_buf(); explorer.navigate(&path); }
+            Action::Launch => { explorer.active = true; let root = explorer.root.clone(); explorer.navigate(&root); }
+            Action::Parent => { let root = &explorer.root; let path = explorer.path.parent().filter(|parent| parent.starts_with(root)).unwrap_or(root).to_path_buf(); explorer.navigate(&path); }
             Action::Open(path) => explorer.navigate(path),
-            Action::Unavailable => { explorer.message = "Opening files externally is unavailable without Android system APIs.".into(); explorer.revision = explorer.revision.wrapping_add(1); }
+            Action::Unavailable => { explorer.message = "External file opening is not supported.".into(); explorer.revision = explorer.revision.wrapping_add(1); }
         }
         break;
     }
