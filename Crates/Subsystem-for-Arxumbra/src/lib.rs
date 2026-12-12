@@ -9,6 +9,12 @@ compile_error!("Unsupported target operating system");
 pub fn Window_initialization() {
     initialize_platform();
 
+    let mut window_plugin = bevy::window::WindowPlugin::default();
+    if let Some(window) = &mut window_plugin.primary_window {
+        window.mode = bevy::window::WindowMode::BorderlessFullscreen(bevy::window::MonitorSelection::Current);
+        window.decorations = false;
+    }
+
     App::new()
         .add_plugins((
             bevy::app::PanicHandlerPlugin,
@@ -21,7 +27,7 @@ pub fn Window_initialization() {
             bevy::input::InputPlugin,
             bevy::input_focus::InputFocusPlugin,
             bevy::input_focus::InputDispatchPlugin,
-            bevy::window::WindowPlugin::default(),
+            window_plugin,
             bevy::a11y::AccessibilityPlugin,
             bevy::asset::AssetPlugin::default(),
             bevy::winit::WinitPlugin { run_on_any_thread: false },
