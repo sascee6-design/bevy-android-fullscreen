@@ -15,6 +15,11 @@ fn storage_root() -> PathBuf {
         .map(PathBuf::from).or_else(|| std::env::current_dir().ok()).unwrap_or_else(|| PathBuf::from("."))
 }
 
+const ARCHIVE: [&str; 10] = [".zip", ".7z", ".rar", ".tar", ".gz", ".bz2", ".xz", ".zst", ".tgz", ".apk"];
+const IMAGE: [&str; 5] = [".png", ".jpg", ".jpeg", ".webp", ".gif"];
+const AUDIO: [&str; 4] = [".mp3", ".wav", ".ogg", ".flac"];
+const VIDEO: [&str; 4] = [".mp4", ".mkv", ".webm", ".mov"];
+
 #[derive(Component)]
 pub struct ScreenRoot;
 
@@ -31,6 +36,12 @@ pub enum Action {
     SearchDone,
     Open(usize),
     Unavailable,
+}
+
+enum Target<'a> {
+    Root,
+    Parent,
+    Path(&'a Path),
 }
 
 #[derive(Resource)]
@@ -59,10 +70,22 @@ impl Explorer {
         Self { active: false, path: root.clone(), root, entries: Vec::new(), message: String::new(), query: String::new(), searching: false, revision: 0 }
     }
 
-    fn navigate(&mut self, path: &Path) {
+    fn navigate(&mut self, target: Target<'_>) {
+        let parent;
+        let path: &Path = match target {
+            Target::Root => &self.root,
+            Target::Parent => {
+                parent = self.path.parent()
+                    .filter(|candidate| candidate.starts_with(&self.root))
+                    .map(Path::to_path_buf)
+                    .unwrap_or_else(|| self.root.clone());
+                &parent
+            }
+            Target::Path(candidate) => candidate,
+        };
         match std::fs::read_dir(path) {
             Ok(directory) => {
-                let mut entries = Vec::new();
+                let mut entries = Vec::with_capacity(directory.size_hint().0);
                 for item in directory.flatten() {
                     let Ok(kind) = item.file_type() else { continue };
                     let raw_name = item.file_name();
@@ -72,7 +95,9 @@ impl Explorer {
                     let size = if kind.is_file() { item.metadata().map_or(0, |value| value.len()) } else { 0 };
                     entries.push(Entry { raw_name, name, category, sort_key, size });
                 }
-                entries.sort_unstable_by(|a, b| a.category.cmp(&b.category).then_with(|| a.sort_key.cmp(&b.sort_key)).then_with(|| a.name.cmp(&b.name)));
+                entries.sort_unstable_by(|a, b| a.category.cmp(&b.category)
+                    .then_with(|| a.sort_key.cmp(&b.sort_key))
+                    .then_with(|| a.name.cmp(&b.name)));
                 self.path = path.to_path_buf();
                 self.entries = entries;
                 self.message.clear();
@@ -86,7 +111,15 @@ impl Explorer {
 }
 
 fn archive(name: &str) -> bool {
-    [".zip", ".7z", ".rar", ".tar", ".gz", ".bz2", ".xz", ".zst", ".tgz", ".apk"].iter().any(|ext| name.ends_with(ext))
+    ARCHIVE.iter().any(|suffix| name.ends_with(suffix))
+}
+
+fn kind_of(entry: &Entry) -> u8 {
+    if entry.category != 2 { return entry.category; }
+    if IMAGE.iter().any(|suffix| entry.sort_key.ends_with(suffix)) { return 3; }
+    if AUDIO.iter().any(|suffix| entry.sort_key.ends_with(suffix)) { return 4; }
+    if VIDEO.iter().any(|suffix| entry.sort_key.ends_with(suffix)) { return 5; }
+    2
 }
 
 pub fn input(
@@ -102,16 +135,15 @@ pub fn input(
     if explorer.searching {
         for event in keyboard.read() {
             if event.state != ButtonState::Pressed { continue; }
-            if event.key_code == KeyCode::Backspace {
-                if explorer.query.pop().is_some() { explorer.revision = explorer.revision.wrapping_add(1); }
-            } else if event.key_code == KeyCode::Escape || event.key_code == KeyCode::Enter {
-                explorer.searching = false;
-                explorer.revision = explorer.revision.wrapping_add(1);
-            } else if let Some(text) = &event.text {
-                if !text.chars().any(char::is_control) {
-                    explorer.query.push_str(text);
-                    explorer.revision = explorer.revision.wrapping_add(1);
-                }
+            match event.key_code {
+                KeyCode::Backspace => { if explorer.query.pop().is_some() { explorer.revision = explorer.revision.wrapping_add(1); } }
+                KeyCode::Escape | KeyCode::Enter => { explorer.searching = false; explorer.revision = explorer.revision.wrapping_add(1); }
+                _ => if let Some(text) = &event.text {
+                    if !text.chars().any(char::is_control) {
+                        explorer.query.push_str(text);
+                        explorer.revision = explorer.revision.wrapping_add(1);
+                    }
+                },
             }
         }
     } else { keyboard.clear(); }
@@ -135,25 +167,44 @@ pub fn input(
     for (action, node, transform, clip) in &actions {
         if !node.contains_point(*transform, point) || clip.is_some_and(|clip| !clip.contains_point(point)) { continue; }
         match action {
-            Action::Launch => { explorer.active = true; let root = explorer.root.clone(); explorer.navigate(&root); }
-            Action::Parent => { let root = &explorer.root; let path = explorer.path.parent().filter(|parent| parent.starts_with(root)).unwrap_or(root).to_path_buf(); explorer.navigate(&path); }
+            Action::Launch => { explorer.active = true; explorer.navigate(Target::Root); }
+            Action::Parent => explorer.navigate(Target::Parent),
             Action::Search => { explorer.searching = true; explorer.revision = explorer.revision.wrapping_add(1); }
             Action::Key(key) => { explorer.query.push(*key); explorer.revision = explorer.revision.wrapping_add(1); }
             Action::Backspace => { explorer.query.pop(); explorer.revision = explorer.revision.wrapping_add(1); }
             Action::SearchDone => { explorer.searching = false; explorer.revision = explorer.revision.wrapping_add(1); }
-            Action::Open(index) => { if let Some(entry) = explorer.entries.get(*index) { let path = explorer.path.join(&entry.raw_name); explorer.navigate(&path); } },
+            Action::Open(index) => {
+                if let Some(entry) = explorer.entries.get(*index) {
+                    let path = explorer.path.join(&entry.raw_name);
+                    explorer.navigate(Target::Path(&path));
+                }
+            }
             Action::Unavailable => { explorer.message = "External file opening is not supported.".into(); explorer.revision = explorer.revision.wrapping_add(1); }
         }
         break;
     }
 }
 
-pub fn redraw(mut commands: Commands, explorer: Res<Explorer>, roots: Query<Entity, With<ScreenRoot>>, mut seen: Local<u64>) {
+pub fn redraw(
+    mut commands: Commands,
+    explorer: Res<Explorer>,
+    roots: Query<Entity, With<ScreenRoot>>,
+    mut seen: Local<u64>,
+    mut matched: Local<Vec<usize>>,
+) {
     if !explorer.active || *seen == explorer.revision { return; }
     *seen = explorer.revision;
     for entity in &roots { commands.entity(entity).despawn(); }
     let search = explorer.query.to_lowercase();
-    let count = explorer.entries.iter().filter(|entry| entry.sort_key.contains(&search)).count();
+    matched.clear();
+    if search.is_empty() {
+        matched.extend(0..explorer.entries.len());
+    } else {
+        matched.extend(explorer.entries.iter().enumerate()
+            .filter(|(_, entry)| entry.sort_key.contains(&search))
+            .map(|(index, _)| index));
+    }
+    let count = matched.len();
     let title = explorer.path.file_name().map(|x| x.to_string_lossy().into_owned()).unwrap_or_else(|| "Explorer".into());
     commands.spawn((ScreenRoot, Node {
         width: percent(100), height: percent(100), padding: UiRect::all(px(16)), ..default()
@@ -205,11 +256,11 @@ pub fn redraw(mut commands: Commands, explorer: Res<Explorer>, roots: Query<Enti
                         .with_children(|heading| { cell(heading, "NAME", 0.0, true, 11.0, Color::srgb(0.51, 0.51, 0.51)); size_cell(heading, "SIZE", 11.0); });
                     table.spawn((List, ScrollPosition(Vec2::ZERO), Node { width: percent(100), flex_grow: 1.0, min_height: px(0), flex_direction: FlexDirection::Column, overflow: Overflow::scroll_y(), ..default() }))
                     .with_children(|list| {
-                        for (index, entry) in explorer.entries.iter().enumerate() {
-                            if !entry.sort_key.contains(&search) { continue; }
+                        for &index in matched.iter() {
+                            let entry = &explorer.entries[index];
                             let action = if entry.category == 1 { Action::Open(index) } else { Action::Unavailable };
                             let size = if entry.category == 1 { String::new() } else { format_size(entry.size) };
-                            let kind = if entry.category != 2 { entry.category } else if [".png", ".jpg", ".jpeg", ".webp", ".gif"].iter().any(|x| entry.sort_key.ends_with(x)) { 3 } else if [".mp3", ".wav", ".ogg", ".flac"].iter().any(|x| entry.sort_key.ends_with(x)) { 4 } else if [".mp4", ".mkv", ".webm", ".mov"].iter().any(|x| entry.sort_key.ends_with(x)) { 5 } else { 2 };
+                            let kind = kind_of(entry);
                             list.spawn((action, Node { width: percent(100), min_height: px(54), align_items: AlignItems::Center, padding: UiRect::axes(px(16), px(7)), column_gap: px(12), border: UiRect::bottom(px(1)), ..default() }, BorderColor::all(Color::srgb(0.13, 0.13, 0.13))))
                             .with_children(|row| { tile(row, kind, 36.0); cell(row, &entry.name, 0.0, true, 14.0, Color::srgb(0.88, 0.88, 0.88)); size_cell(row, &size, 12.0); });
                         }

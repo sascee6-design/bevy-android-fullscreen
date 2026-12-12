@@ -36,6 +36,9 @@ jobs:
           test -f .github/workflows/daylight.yml
           test ! -f README.md && test ! -f .gitignore && test ! -f rust-toolchain.toml
           test -f .agents/skills/rust-patterns/SKILL.md
+          test -f web/interface.html
+          grep -q 'type="module"' web/interface.html
+          grep -q '</html>' web/interface.html
           ! grep -R -n -E '(^|[[:space:]])//|/\*|#\[doc' --include='*.rs' src Crates
           ! grep -q '^\[profile\.' Cargo.toml
           ! grep -q '^wgpu-types[[:space:]]*=' Cargo.toml
@@ -90,6 +93,7 @@ jobs:
         run: |
           mkdir -p delivery/arm64 delivery/x86_64 preview
           cp target/release/apk/bevy-fullscreen.apk delivery/arm64/
+          cp web/interface.html preview/interface.html
       - name: Compile and sign Android x86_64 APK
         run: |
           ANDROID_NDK_ROOT=/usr/local/lib/android/sdk/ndk/27.3.13750724 \
