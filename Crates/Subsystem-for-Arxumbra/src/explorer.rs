@@ -138,12 +138,12 @@ pub fn redraw(mut commands: Commands, explorer: Res<Explorer>, roots: Query<Enti
             .with_children(|header| {
                 label(header, "Explorer", 22.0, Color::WHITE);
                 header.spawn((Action::Parent, Node { padding: UiRect::axes(px(12), px(8)), border: UiRect::all(px(1)), border_radius: BorderRadius::all(px(5)), ..default() }, BackgroundColor(Color::srgb(0.16, 0.16, 0.16)), BorderColor::all(Color::srgb(0.25, 0.25, 0.25))))
-                    .with_children(|button| { label(button, "‹  Up", 16.0, Color::WHITE); });
+                    .with_children(|button| { label(button, "<  Up", 16.0, Color::WHITE); });
                 label(header, &explorer.path.to_string_lossy(), 16.0, Color::srgb(0.72, 0.72, 0.72));
             });
             panel.spawn((Node { width: percent(100), min_height: px(42), padding: UiRect::axes(px(24), px(4)), align_items: AlignItems::Center, border: UiRect::vertical(px(1)), ..default() }, BackgroundColor(Color::srgb(0.09, 0.09, 0.09)), BorderColor::all(Color::srgb(0.16, 0.16, 0.16))))
                 .with_children(|heading| {
-                    cell(heading, "NAME ↓", 0.0, true, 13.0, Color::srgb(0.52, 0.52, 0.52));
+                    cell(heading, "NAME v", 0.0, true, 13.0, Color::srgb(0.52, 0.52, 0.52));
                     cell(heading, "MODIFIED", 170.0, false, 13.0, Color::srgb(0.52, 0.52, 0.52));
                     cell(heading, "SIZE", 100.0, false, 13.0, Color::srgb(0.52, 0.52, 0.52));
                 });
@@ -152,7 +152,7 @@ pub fn redraw(mut commands: Commands, explorer: Res<Explorer>, roots: Query<Enti
                 for (index, entry) in explorer.entries.iter().enumerate() {
                     let action = if entry.category == 1 { Action::Open(index) } else { Action::Unavailable };
                     let size = if entry.category == 1 { String::new() } else { format_size(entry.size) };
-                    let modified = entry.modified.map(format_date).unwrap_or_else(|| "—".to_owned());
+                    let modified = entry.modified.map(format_date).unwrap_or_else(|| "-".to_owned());
                     list.spawn((action, Node { width: percent(100), min_height: px(38), align_items: AlignItems::Center, padding: UiRect::axes(px(24), px(4)), column_gap: px(12), border: UiRect::bottom(px(1)), ..default() }, BorderColor::all(Color::srgb(0.13, 0.13, 0.13))))
                         .with_children(|row| {
                             icon(row, entry.category);
