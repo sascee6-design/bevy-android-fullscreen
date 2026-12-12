@@ -2,10 +2,12 @@ mod explorer;
 
 use bevy::prelude::*;
 
+#[cfg(not(any(target_os = "android", target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows")))]
+compile_error!("Unsupported target operating system");
+
 #[allow(non_snake_case)]
 pub fn Window_initialization() {
-    #[cfg(target_os = "android")]
-    fullscreen();
+    initialize_platform();
 
     App::new()
         .add_plugins((
@@ -45,8 +47,14 @@ pub fn Window_initialization() {
         .run();
 }
 
+#[allow(non_snake_case)]
+pub fn Render_initialization() {}
+
+#[cfg(any(target_os = "ios", target_os = "linux", target_os = "macos", target_os = "windows"))]
+fn initialize_platform() {}
+
 #[cfg(target_os = "android")]
-fn fullscreen() {
+fn initialize_platform() {
     use bevy::android::{android_activity::WindowManagerFlags, ANDROID_APP};
     if let Some(app) = ANDROID_APP.get() {
         app.set_window_flags(WindowManagerFlags::FULLSCREEN, WindowManagerFlags::FORCE_NOT_FULLSCREEN);
