@@ -1,8 +1,10 @@
 use bevy::input::mouse::{MouseScrollUnit, MouseWheel};
 use bevy::prelude::*;
 use bevy::ui::CalculatedClip;
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 #[cfg(target_os = "android")]
 fn storage_root() -> PathBuf { PathBuf::from("/storage/emulated/0") }
@@ -32,6 +34,9 @@ pub enum Action {
     Unavailable,
 }
 
+#[derive(Component)]
+struct Weight(usize);
+
 enum Target<'a> {
     Root,
     Parent,
@@ -46,6 +51,8 @@ pub struct Explorer {
     entries: Vec<Entry>,
     message: String,
     revision: u64,
+    sizes: HashMap<usize, u64>,
+    weigher: Arc<Mutex<Vec<(usize, u64)>>>,
 }
 
 struct Entry {
@@ -59,7 +66,16 @@ struct Entry {
 impl Explorer {
     pub fn new() -> Self {
         let root = storage_root();
-        Self { active: false, path: root.clone(), root, entries: Vec::new(), message: String::new(), revision: 0 }
+        Self {
+            active: false,
+            path: root.clone(),
+            root,
+            entries: Vec::new(),
+            message: String::new(),
+            revision: 0,
+            sizes: HashMap::new(),
+            weigher: Arc::new(Mutex::new(Vec::new())),
+        }
     }
 
     fn navigate(&mut self, target: Target<'_>) {
@@ -93,11 +109,42 @@ impl Explorer {
                 self.path = path.to_path_buf();
                 self.entries = entries;
                 self.message.clear();
+                self.weigh_entries();
             }
             Err(error) => self.message = format!("Cannot open {}: {}", path.display(), error),
         }
         self.revision = self.revision.wrapping_add(1);
     }
+
+    fn weigh_entries(&mut self) {
+        self.sizes.clear();
+        let queue = Arc::new(Mutex::new(Vec::new()));
+        self.weigher = Arc::clone(&queue);
+        let jobs: Vec<(usize, OsString)> = self.entries.iter().enumerate()
+            .filter(|(_, entry)| entry.category == 1)
+            .map(|(index, entry)| (index, entry.raw_name.clone()))
+            .collect();
+        if jobs.is_empty() { return; }
+        let base = self.path.clone();
+        std::thread::spawn(move || {
+            for (index, raw) in jobs {
+                queue.lock().unwrap().push((index, weigh(&base.join(raw))));
+            }
+        });
+    }
+}
+
+fn weigh(root: &Path) -> u64 {
+    let (mut total, mut stack) = (0u64, vec![root.to_path_buf()]);
+    while let Some(directory) = stack.pop() {
+        let Ok(items) = std::fs::read_dir(directory) else { continue };
+        for item in items.flatten() {
+            let Ok(kind) = item.file_type() else { continue };
+            if kind.is_dir() { stack.push(item.path()); }
+            else if kind.is_file() { total += item.metadata().map_or(0, |value| value.len()); }
+        }
+    }
+    total
 }
 
 fn archive(name: &str) -> bool {
@@ -155,7 +202,27 @@ pub fn input(
     }
 }
 
-pub fn redraw(mut commands: Commands, explorer: Res<Explorer>, roots: Query<Entity, With<ScreenRoot>>, mut seen: Local<u64>) {
+pub fn redraw(
+    mut commands: Commands,
+    mut explorer: ResMut<Explorer>,
+    roots: Query<Entity, With<ScreenRoot>>,
+    mut cells: Query<(&Weight, &mut Text)>,
+    mut seen: Local<u64>,
+) {
+    let fresh: Vec<(usize, u64)> = explorer.weigher.lock()
+        .map(|mut queue| std::mem::take(&mut *queue))
+        .unwrap_or_default();
+    if !fresh.is_empty() {
+        let mut changed = Vec::with_capacity(fresh.len());
+        for (index, bytes) in fresh {
+            if explorer.sizes.insert(index, bytes).map_or(true, |old| old != bytes) { changed.push(index); }
+        }
+        for (cell, mut text) in &mut cells {
+            if changed.contains(&cell.0) {
+                if let Some(&bytes) = explorer.sizes.get(&cell.0) { *text = Text::new(format_size(bytes).as_str()); }
+            }
+        }
+    }
     if !explorer.active || *seen == explorer.revision { return; }
     *seen = explorer.revision;
     for entity in &roots { commands.entity(entity).despawn(); }
@@ -167,6 +234,11 @@ pub fn redraw(mut commands: Commands, explorer: Res<Explorer>, roots: Query<Enti
             border: UiRect::all(px(1)), border_radius: BorderRadius::all(px(18)), overflow: Overflow::clip(), ..default()
         }, BackgroundColor(Color::srgb(0.065, 0.065, 0.065)), BorderColor::all(Color::srgb(0.19, 0.19, 0.19))))
         .with_children(|panel| {
+            panel.spawn((Action::Parent, Node {
+                width: percent(100), min_height: px(42), align_items: AlignItems::Center,
+                padding: UiRect::axes(px(24), px(10)), border: UiRect::bottom(px(1)), ..default()
+            }, BackgroundColor(Color::srgb(0.09, 0.09, 0.09)), BorderColor::all(Color::srgb(0.16, 0.16, 0.16))))
+                .with_children(|crumb| { label(crumb, &explorer.path.to_string_lossy(), 13.0, Color::srgb(0.82, 0.82, 0.82)); });
             panel.spawn((Node { width: percent(100), min_height: px(70), align_items: AlignItems::Center, padding: UiRect::axes(px(24), px(10)), column_gap: px(12), border: UiRect::bottom(px(1)), ..default() }, BorderColor::all(Color::srgb(0.16, 0.16, 0.16))))
                 .with_children(|header| {
                     tile(header, 1, 40.0);
@@ -175,30 +247,25 @@ pub fn redraw(mut commands: Commands, explorer: Res<Explorer>, roots: Query<Enti
                 });
             panel.spawn(Node { width: percent(100), flex_grow: 1.0, min_height: px(0), flex_direction: FlexDirection::Column, padding: UiRect::axes(px(24), px(14)), row_gap: px(12), ..default() })
             .with_children(|body| {
-                body.spawn((Action::Parent, Node { width: percent(100), min_height: px(38), padding: UiRect::axes(px(12), px(8)), border_radius: BorderRadius::all(px(9)), overflow: Overflow::clip(), ..default() }, BackgroundColor(Color::srgb(0.15, 0.15, 0.15))))
-                    .with_children(|crumb| { label(crumb, &explorer.path.to_string_lossy(), 13.0, Color::srgb(0.82, 0.82, 0.82)); });
                 body.spawn((Node { width: percent(100), flex_grow: 1.0, min_height: px(0), flex_direction: FlexDirection::Column, border: UiRect::all(px(1)), border_radius: BorderRadius::all(px(12)), overflow: Overflow::clip(), ..default() }, BackgroundColor(Color::srgb(0.055, 0.055, 0.055)), BorderColor::all(Color::srgb(0.18, 0.18, 0.18))))
                 .with_children(|table| {
                     table.spawn((Node { width: percent(100), min_height: px(38), align_items: AlignItems::Center, padding: UiRect::axes(px(16), px(4)), border: UiRect::bottom(px(1)), ..default() }, BackgroundColor(Color::srgb(0.095, 0.095, 0.095)), BorderColor::all(Color::srgb(0.18, 0.18, 0.18))))
-                        .with_children(|heading| { cell(heading, "NAME", 0.0, true, 11.0, Color::srgb(0.51, 0.51, 0.51)); size_cell(heading, "SIZE", 11.0); });
+                        .with_children(|heading| { cell(heading, "NAME", 0.0, true, 11.0, Color::srgb(0.51, 0.51, 0.51)); size_cell(heading, "SIZE", 11.0, None); });
                     table.spawn((List, ScrollPosition(Vec2::ZERO), Node { width: percent(100), flex_grow: 1.0, min_height: px(0), flex_direction: FlexDirection::Column, overflow: Overflow::scroll_y(), ..default() }))
                     .with_children(|list| {
                         for (index, entry) in explorer.entries.iter().enumerate() {
                             let action = if entry.category == 1 { Action::Open(index) } else { Action::Unavailable };
-                            let size = if entry.category == 1 { String::new() } else { format_size(entry.size) };
+                            let size = if entry.category == 1 {
+                                explorer.sizes.get(&index).map_or_else(String::new, |&bytes| format_size(bytes))
+                            } else { format_size(entry.size) };
                             let kind = kind_of(entry);
                             list.spawn((action, Node { width: percent(100), min_height: px(54), align_items: AlignItems::Center, padding: UiRect::axes(px(16), px(7)), column_gap: px(12), border: UiRect::bottom(px(1)), ..default() }, BorderColor::all(Color::srgb(0.13, 0.13, 0.13))))
-                            .with_children(|row| { tile(row, kind, 36.0); cell(row, &entry.name, 0.0, true, 14.0, Color::srgb(0.88, 0.88, 0.88)); size_cell(row, &size, 12.0); });
+                            .with_children(|row| { tile(row, kind, 36.0); cell(row, &entry.name, 0.0, true, 14.0, Color::srgb(0.88, 0.88, 0.88)); size_cell(row, &size, 12.0, Some(index)); });
                         }
                     });
                 });
                 if !explorer.message.is_empty() { label(body, &explorer.message, 12.0, Color::srgb(0.70, 0.70, 0.70)); }
             });
-            panel.spawn((Node { width: percent(100), min_height: px(38), align_items: AlignItems::Center, padding: UiRect::axes(px(24), px(6)), column_gap: px(8), border: UiRect::top(px(1)), ..default() }, BorderColor::all(Color::srgb(0.16, 0.16, 0.16))))
-                .with_children(|footer| {
-                    footer.spawn((Node { width: px(6), height: px(6), border_radius: BorderRadius::MAX, ..default() }, BackgroundColor(Color::srgb(0.55, 0.55, 0.55))));
-                    label(footer, "Read-only access", 11.0, Color::srgb(0.51, 0.51, 0.51));
-                });
         });
     });
 }
@@ -228,9 +295,12 @@ fn cell(parent: &mut ChildSpawnerCommands, text: &str, width: f32, grow: bool, s
         .with_children(|node| { label(node, text, size, color); });
 }
 
-fn size_cell(parent: &mut ChildSpawnerCommands, text: &str, size: f32) {
+fn size_cell(parent: &mut ChildSpawnerCommands, text: &str, size: f32, weight: Option<usize>) {
     parent.spawn(Node { width: px(100), flex_shrink: 0.0, justify_content: JustifyContent::FlexEnd, ..default() })
-        .with_children(|node| { label(node, text, size, Color::srgb(0.58, 0.58, 0.58)); });
+        .with_children(|node| {
+            let mut entity = node.spawn((Text::new(text), TextFont { font_size: FontSize::Px(size), ..default() }, TextColor(Color::srgb(0.58, 0.58, 0.58))));
+            if let Some(index) = weight { entity.insert(Weight(index)); }
+        });
 }
 
 fn label(parent: &mut ChildSpawnerCommands, text: &str, size: f32, color: Color) {

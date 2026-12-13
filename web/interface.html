@@ -16,7 +16,6 @@
     --edge-strong: #575757;
     --tile-bg: #1f1f1f;
     --tile-edge: #3d3d3d;
-    --crumb-bg: #262626;
     --text: #e8e8e8;
     --text-strong: #ebebeb;
     --text-bright: #f0f0f0;
@@ -115,14 +114,14 @@
     gap: 12px; padding: 14px 24px;
   }
   .crumb {
-    width: 100%; min-height: 38px; display: flex; align-items: center;
-    padding: 8px 12px; cursor: pointer;
-    background: var(--crumb-bg); border-radius: 9px;
+    width: 100%; min-height: 42px; display: flex; align-items: center;
+    padding: 10px 24px; cursor: pointer;
+    background: #171717; border-bottom: 1px solid var(--line-soft);
     font-size: 13px; color: var(--text-crumb);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     user-select: none;
   }
-  .crumb:active { filter: brightness(1.2); }
+  .crumb:active { filter: brightness(1.25); }
   .table {
     width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column;
     background: var(--bg); border: 1px solid #2e2e2e; border-radius: 12px;
@@ -149,12 +148,6 @@
   .cell-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cell-size { width: 100px; flex-shrink: 0; text-align: right; }
   .msg { font-size: 12px; color: var(--text-msg); }
-  .foot {
-    min-height: 38px; display: flex; align-items: center; gap: 8px;
-    padding: 6px 24px; border-top: 1px solid var(--line-soft);
-    font-size: 11px; color: var(--text-mute);
-  }
-  .foot .led { width: 6px; height: 6px; background: #8c8c8c; border-radius: 999px; }
   .empty { padding: 24px 16px; font-size: 13px; color: var(--text-mute); }
   ::-webkit-scrollbar { width: 8px; }
   ::-webkit-scrollbar-thumb { background: #2e2e2e; border-radius: 999px; }
@@ -244,6 +237,11 @@ function formatSize(size) {
   return `${(size / 1073741824).toFixed(1)} GB`;
 }
 
+function weight(node) {
+  if (node.bytes === undefined) node.bytes = node.children.reduce((sum, child) => sum + (child.dir ? weight(child) : child.size), 0);
+  return node.bytes;
+}
+
 function navigate(node, path) {
   const entries = node.children.map((child) => ({
     node: child,
@@ -251,7 +249,7 @@ function navigate(node, path) {
     name: child.name,
     category: categoryOf(child),
     sortKey: child.name.toLowerCase(),
-    size: child.dir ? 0 : child.size
+    size: child.dir ? weight(child) : child.size
   }));
   entries.sort((a, b) => a.category - b.category
     || (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0)
@@ -314,7 +312,7 @@ function landingHtml() {
 function explorerHtml() {
   const rows = state.entries.map((entry) => {
     const kind = kindOf(entry);
-    const size = entry.category === 1 ? "" : formatSize(entry.size);
+    const size = formatSize(entry.size);
     const action = entry.category === 1 ? `data-open="${esc(entry.rawName)}"` : `data-action="unavailable"`;
     return `
       <div class="row" ${action}>
@@ -326,19 +324,18 @@ function explorerHtml() {
   return `
   <div class="shell">
     <div class="panel">
+      <div class="crumb" data-action="parent" title="${esc(state.path)}">${esc(state.path)}</div>
       <div class="head">
         ${tileHtml(1, false)}
         <span class="brand"><span class="brand-1">Explorer</span><span class="brand-2">Files and folders</span></span>
       </div>
       <div class="body">
-        <div class="crumb" data-action="parent" title="${esc(state.path)}">${esc(state.path)}</div>
         <div class="table">
           <div class="thead"><span class="cell-name">NAME</span><span class="cell-size">SIZE</span></div>
           <div class="list" id="list">${rows || `<div class="empty">No entries</div>`}</div>
         </div>
         ${state.message ? `<div class="msg">${esc(state.message)}</div>` : ""}
       </div>
-      <div class="foot"><span class="led"></span><span>Read-only access</span></div>
     </div>
   </div>`;
 }
