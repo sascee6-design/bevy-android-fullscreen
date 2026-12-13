@@ -35,7 +35,7 @@ pub enum Action {
 }
 
 #[derive(Component)]
-struct Weight(usize);
+pub struct Weight(usize);
 
 enum Target<'a> {
     Root,
