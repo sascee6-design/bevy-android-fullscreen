@@ -439,25 +439,24 @@ pub fn input(
         }
     }
     for _ in keyboard.read() {}
-    if !explorer.active {
-        return;
-    }
-    let ctrl = keys.pressed(KeyCode::ControlLeft) || keys.pressed(KeyCode::ControlRight);
-    if ctrl {
-        if keys.just_pressed(KeyCode::KeyW) {
-            explorer.move_selection(-1);
-        }
-        if keys.just_pressed(KeyCode::KeyS) {
-            explorer.move_selection(1);
-        }
-        if keys.just_pressed(KeyCode::KeyA) {
-            explorer.navigate(Target::Parent);
-        }
-        if keys.just_pressed(KeyCode::KeyD) {
-            explorer.open_selected();
-        }
-        if keys.just_pressed(KeyCode::KeyE) {
-            explorer.open_selected();
+    if explorer.active {
+        let ctrl = keys.pressed(KeyCode::ControlLeft) || keys.pressed(KeyCode::ControlRight);
+        if ctrl {
+            if keys.just_pressed(KeyCode::KeyW) {
+                explorer.move_selection(-1);
+            }
+            if keys.just_pressed(KeyCode::KeyS) {
+                explorer.move_selection(1);
+            }
+            if keys.just_pressed(KeyCode::KeyA) {
+                explorer.navigate(Target::Parent);
+            }
+            if keys.just_pressed(KeyCode::KeyD) {
+                explorer.open_selected();
+            }
+            if keys.just_pressed(KeyCode::KeyE) {
+                explorer.open_selected();
+            }
         }
     }
     let point = touches

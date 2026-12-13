@@ -37,12 +37,12 @@ jobs:
           test -f web/interface.html
           grep -q 'type="module"' web/interface.html
           grep -q '</html>' web/interface.html
-          ! grep -R -n -E '(^|[[:space:]])//|/\*|#\[doc' --include='*.rs' src Crates
-          ! grep -R -n -E 'Default::default\(\)|\.\.default\(\)' --include='*.rs' src Crates
-          ! grep -R -n '::default()' --include='*.rs' src Crates | grep -v 'WindowPlugin::default()' | grep -v 'RenderPlugin::default()' | grep -q '.'
-          ! grep -q -E '^[[:space:]]*env:' .github/workflows/daylight.yml
-          ! grep -q '^\[profile\.' Cargo.toml
-          ! grep -q '^wgpu-types[[:space:]]*=' Cargo.toml
+          if grep -R -n -E '(^|[[:space:]])//|/\*|#\[doc' --include='*.rs' src Crates; then exit 1; fi
+          if grep -R -n -E 'Default::default\(\)|\.\.default\(\)' --include='*.rs' src Crates; then exit 1; fi
+          if grep -R -n '::default()' --include='*.rs' src Crates | grep -v 'WindowPlugin::default()' | grep -v 'RenderPlugin::default()' | grep -q '.'; then exit 1; fi
+          if grep -q -E '^[[:space:]]*env:' .github/workflows/daylight.yml; then exit 1; fi
+          if grep -q '^\[profile\.' Cargo.toml; then exit 1; fi
+          if grep -q '^wgpu-types[[:space:]]*=' Cargo.toml; then exit 1; fi
       - name: Install pinned nightly Rust and Android target
         run: |
           rustup toolchain install nightly-2026-12-10 --profile minimal --target aarch64-linux-android --target x86_64-linux-android
@@ -194,10 +194,10 @@ jobs:
           grep -i -E 'panicked|panic|fatal|bevy|wgpu|nativeactivity|androidruntime' preview/logcat.txt | tail -120 || true
           test "$(wc -c < preview/landing.png)" -gt 12000
           test "$(wc -c < preview/screenshot.png)" -gt 12000
-          ! cmp -s preview/landing.png preview/screenshot.png
+          if cmp -s preview/landing.png preview/screenshot.png; then exit 1; fi
           test "$(wc -c < preview/dropdown.png)" -gt 12000
-          ! cmp -s preview/screenshot.png preview/dropdown.png
-          ! grep -q 'ANR in com.sascee6.bevyfullscreen' preview/logcat.txt
+          if cmp -s preview/screenshot.png preview/dropdown.png; then exit 1; fi
+          if grep -q 'ANR in com.sascee6.bevyfullscreen' preview/logcat.txt; then exit 1; fi
           wc -c delivery/arm64/bevy-fullscreen.apk delivery/x86_64/bevy-fullscreen.apk > preview/sizes.txt
       - name: Upload Preview
         if: always()
