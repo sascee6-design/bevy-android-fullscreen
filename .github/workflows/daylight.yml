@@ -91,14 +91,13 @@ jobs:
           CARGO_APK_RELEASE_KEYSTORE_PASSWORD='${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' \
           cargo apk2 build --release --target aarch64-linux-android
           APK="$PWD/target/release/apk/bevy-fullscreen.apk"
-          WORK="$RUNNER_TEMP/apkwork-arm64"
+          WORK="$RUNNER_TEMP/so-arm64"
           rm -rf "$WORK"
           mkdir -p "$WORK"
-          unzip -q "$APK" -d "$WORK"
-          rm -rf "$WORK/META-INF"
+          (cd "$WORK" && unzip -q -o "$APK" 'lib/*')
           find "$WORK/lib" -name '*.so' -exec /usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --strip-all {} +
-          (cd "$WORK" && zip -q -r "$RUNNER_TEMP/arm64-unsigned.apk" .)
-          /usr/local/lib/android/sdk/build-tools/35.0.0/zipalign -p -f 4 "$RUNNER_TEMP/arm64-unsigned.apk" "$RUNNER_TEMP/arm64-aligned.apk"
+          (cd "$WORK" && zip -q -r -n '.so:' "$APK" lib)
+          /usr/local/lib/android/sdk/build-tools/35.0.0/zipalign -p -f 4 "$APK" "$RUNNER_TEMP/arm64-aligned.apk"
           /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner sign --ks "$RUNNER_TEMP/bevy-release.p12" --ks-pass pass:'${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' --key-pass pass:'${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' --out "$APK" "$RUNNER_TEMP/arm64-aligned.apk"
       - name: Save arm64 APK
         run: |
@@ -112,14 +111,13 @@ jobs:
           CARGO_APK_RELEASE_KEYSTORE_PASSWORD='${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' \
           cargo apk2 build --release --target x86_64-linux-android
           APK="$PWD/target/release/apk/bevy-fullscreen.apk"
-          WORK="$RUNNER_TEMP/apkwork-x86_64"
+          WORK="$RUNNER_TEMP/so-x86_64"
           rm -rf "$WORK"
           mkdir -p "$WORK"
-          unzip -q "$APK" -d "$WORK"
-          rm -rf "$WORK/META-INF"
+          (cd "$WORK" && unzip -q -o "$APK" 'lib/*')
           find "$WORK/lib" -name '*.so' -exec /usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --strip-all {} +
-          (cd "$WORK" && zip -q -r "$RUNNER_TEMP/x86_64-unsigned.apk" .)
-          /usr/local/lib/android/sdk/build-tools/35.0.0/zipalign -p -f 4 "$RUNNER_TEMP/x86_64-unsigned.apk" "$RUNNER_TEMP/x86_64-aligned.apk"
+          (cd "$WORK" && zip -q -r -n '.so:' "$APK" lib)
+          /usr/local/lib/android/sdk/build-tools/35.0.0/zipalign -p -f 4 "$APK" "$RUNNER_TEMP/x86_64-aligned.apk"
           /usr/local/lib/android/sdk/build-tools/35.0.0/apksigner sign --ks "$RUNNER_TEMP/bevy-release.p12" --ks-pass pass:'${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' --key-pass pass:'${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' --out "$APK" "$RUNNER_TEMP/x86_64-aligned.apk"
           cp target/release/apk/bevy-fullscreen.apk delivery/x86_64/
       - name: Verify release APK signatures and checksums
