@@ -6,28 +6,39 @@
 <title>Explorer Interface Module</title>
 <style>
   :root {
-    --bg: #0e0e0e;
-    --panel: #111111;
+    --bg: #000000;
+    --panel: #080808;
+    --panel-border: #1a1a1a;
     --card: #181818;
-    --line: #303030;
-    --line-soft: #292929;
-    --line-row: #212121;
-    --edge: #333333;
-    --edge-strong: #575757;
-    --tile-bg: #1f1f1f;
-    --tile-edge: #3d3d3d;
+    --card-border: #333333;
+    --brand-box: #0d0d0d;
+    --brand-border: #242424;
+    --crumb: #141414;
+    --crumb-text: #b8b8b8;
+    --crumb-home: #d4d4d4;
+    --notch: #080808;
+    --thead-border: #181818;
+    --thead-text: #7a7a7a;
+    --ibox: #0f0f0f;
+    --ibox-border: #222222;
+    --icon: #e8e8e8;
+    --name: #f2f2f2;
+    --size: #8e8e8e;
+    --selected: #1a1a1a;
+    --pill-bg: #1a1a1a;
+    --pill-border: #2e2e2e;
+    --pill-text: #e8e8e8;
+    --menu-bg: #0e0e0e;
+    --menu-border: #262626;
+    --divider: #1f1f1f;
+    --msg: #b3b3b3;
     --text: #e8e8e8;
     --text-strong: #ebebeb;
-    --text-bright: #f0f0f0;
     --text-dim: #8f8f8f;
-    --text-mute: #828282;
     --text-soft: #a6a6a6;
     --text-row: #e0e0e0;
-    --text-crumb: #d1d1d1;
-    --text-size: #949494;
-    --text-msg: #b3b3b3;
-    --shape: #b3b3b3;
-    --accent: #bfbfbf;
+    --edge: #333333;
+    --edge-strong: #575757;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; }
@@ -47,7 +58,7 @@
     gap: 24px;
     padding: 24px;
     background: var(--card);
-    border: 2px solid var(--edge);
+    border: 2px solid var(--card-border);
     border-radius: 14px;
   }
   .card-head { display: flex; align-items: center; gap: 20px; }
@@ -64,7 +75,7 @@
   .monitor .bar-1 { top: 19px; width: 21px; }
   .monitor .bar-2 { top: 25px; width: 15px; }
   .card-title { font-size: 32px; font-weight: 600; color: var(--text); letter-spacing: -0.4px; }
-  .divider { width: 100%; height: 1px; background: var(--line); }
+  .divider { width: 100%; height: 1px; background: #303030; }
   .card-row {
     width: 100%; min-height: 62px; display: flex; flex-wrap: wrap;
     align-items: center; justify-content: space-between; gap: 16px;
@@ -82,73 +93,97 @@
   .launch-icon .stem { position: absolute; left: 4px; top: 1px; width: 14px; height: 24px; background: var(--text-row); border-radius: 7px; }
   .launch-icon .foot { position: absolute; left: 0; top: 18px; width: 22px; height: 5px; background: var(--text-row); border-radius: 2px; }
   .launch-icon .hole { position: absolute; left: 8px; top: 8px; width: 6px; height: 6px; background: var(--edge); border-radius: 999px; }
-  .shell { height: 100%; padding: 16px; display: flex; }
+  .shell { height: 100%; padding: 12px; display: flex; }
   .panel {
-    width: 100%; display: flex; flex-direction: column; overflow: hidden;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    position: relative; width: 100%; display: flex; flex-direction: column;
+    gap: 18px; padding: 24px 28px; overflow: hidden;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 22px;
   }
-  .head {
-    min-height: 70px; display: flex; align-items: center; gap: 12px;
-    padding: 10px 24px; border-bottom: 1px solid var(--line-soft);
+  .head { width: 100%; min-height: 40px; display: flex; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .brand-box {
+    width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    background: var(--brand-box); border: 1px solid var(--brand-border); border-radius: 11px;
   }
-  .tile {
-    width: 40px; height: 40px; flex-shrink: 0; display: flex;
-    align-items: center; justify-content: center;
-    background: var(--tile-bg); border: 1px solid var(--tile-edge); border-radius: 10px;
-  }
-  .tile.sm { width: 36px; height: 36px; }
-  .shape {
-    position: relative; width: 18px; height: 18px;
-    border: 1px solid var(--shape); border-radius: 3px;
-  }
-  .shape.dir { height: 14px; }
-  .shape .tab { position: absolute; left: 2px; top: -4px; width: 7px; height: 4px; border-top: 1px solid var(--shape); }
-  .shape .zip { position: absolute; left: 7px; top: 3px; width: 2px; height: 10px; background: var(--shape); }
-  .shape .dot { position: absolute; left: 6px; top: 6px; width: 4px; height: 4px; background: var(--shape); border-radius: 999px; }
-  .glyph { font-size: 17px; color: var(--accent); line-height: 1; }
-  .brand { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .brand-1 { font-size: 20px; font-weight: 600; color: var(--text-bright); }
-  .brand-2 { font-size: 11px; color: #8c8c8c; letter-spacing: 0.3px; }
-  .body {
-    flex: 1; min-height: 0; display: flex; flex-direction: column;
-    gap: 12px; padding: 14px 24px;
-  }
-  .crumb {
-    width: 100%; min-height: 42px; display: flex; align-items: center;
-    padding: 10px 24px; cursor: pointer;
-    background: #171717; border-bottom: 1px solid var(--line-soft);
-    font-size: 13px; color: var(--text-crumb);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    user-select: none;
-  }
-  .crumb:active { filter: brightness(1.25); }
-  .table {
-    width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column;
-    background: var(--bg); border: 1px solid #2e2e2e; border-radius: 12px;
-    overflow: hidden;
-  }
-  .thead {
-    min-height: 38px; display: flex; align-items: center; gap: 12px;
-    padding: 4px 16px; background: var(--card);
-    border-bottom: 1px solid #2e2e2e;
-    font-size: 11px; letter-spacing: 0.7px; color: var(--text-mute);
-  }
-  .list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
-  .row {
-    min-height: 54px; display: flex; align-items: center; gap: 12px;
-    padding: 7px 16px; border-bottom: 1px solid var(--line-row);
+  .brand-title { font-size: 22px; font-weight: 700; color: #ffffff; }
+  .crumb-bar { display: flex; align-items: center; height: 36px; margin-left: 22px; }
+  .seg {
+    position: relative; height: 36px; display: flex; align-items: center;
+    padding: 0 20px; margin-left: -8px; background: var(--crumb);
+    color: var(--crumb-text); font-size: 13.5px; white-space: nowrap;
     cursor: pointer; user-select: none;
   }
-  .row:active { background: #161616; }
-  .row-name {
-    flex: 1; min-width: 0; font-size: 14px; color: var(--text-row);
+  .seg:first-child { margin-left: 0; padding: 0 12px; border-radius: 8px 0 0 8px; cursor: pointer; }
+  .seg.active { background: #ffffff; color: #000000; font-weight: 600; cursor: default; }
+  .seg .notch, .seg .point {
+    position: absolute; top: 12px; width: 12px; height: 12px; transform: rotate(45deg);
+  }
+  .seg .notch { left: -6px; background: var(--notch); }
+  .seg .point { left: 2px; background: var(--crumb); }
+  .seg:first-child .notch, .seg:first-child .point { display: none; }
+  .newbtn {
+    margin-left: auto; height: 38px; flex-shrink: 0; display: flex; align-items: center;
+    gap: 6px; padding: 0 18px; background: #ffffff; border: none; border-radius: 19px;
+    font-family: inherit; font-size: 13.5px; font-weight: 700; color: #000000;
+    cursor: pointer; user-select: none;
+  }
+  .newbtn:active { filter: brightness(0.9); }
+  .menu {
+    position: absolute; top: 72px; right: 28px; width: 224px; z-index: 5;
+    display: flex; flex-direction: column; gap: 2px; padding: 8px;
+    background: var(--menu-bg); border: 1px solid var(--menu-border); border-radius: 16px;
+  }
+  .menu-item {
+    width: 100%; min-height: 40px; display: flex; align-items: center; gap: 12px;
+    padding: 0 10px; background: transparent; border: none; border-radius: 10px;
+    font-family: inherit; font-size: 14px; color: #f0f0f0; cursor: pointer;
+    user-select: none; text-align: left;
+  }
+  .menu-item:active { background: #161616; }
+  .menu-sep { width: auto; height: 1px; margin: 6px 8px; background: var(--divider); }
+  .table {
+    width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column;
+    border-radius: 12px; overflow: hidden;
+  }
+  .thead {
+    width: 100%; min-height: 34px; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 12px;
+    border-bottom: 1px solid var(--thead-border);
+    font-size: 11px; color: var(--thead-text);
+  }
+  .thead .side { display: flex; align-items: center; gap: 8px; }
+  .list {
+    width: 100%; flex: 1; min-height: 0; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 4px; padding-top: 4px;
+  }
+  .row {
+    width: 100%; min-height: 58px; display: flex; align-items: center;
+    justify-content: space-between; gap: 12px; padding: 0 12px;
+    border-radius: 12px; cursor: pointer; user-select: none;
+  }
+  .row.sel { background: var(--selected); }
+  .row-left {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px;
+    overflow: hidden;
+  }
+  .ibox {
+    width: 40px; height: 40px; flex-shrink: 0; display: flex;
+    align-items: center; justify-content: center;
+    background: var(--ibox); border: 1px solid var(--ibox-border); border-radius: 11px;
+  }
+  .rname {
+    min-width: 0; font-size: 15px; font-weight: 500; color: var(--name);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .row-size { width: 100px; flex-shrink: 0; text-align: right; font-size: 12px; color: var(--text-size); }
-  .cell-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cell-size { width: 100px; flex-shrink: 0; text-align: right; }
-  .msg { font-size: 12px; color: var(--text-msg); }
-  .empty { padding: 24px 16px; font-size: 13px; color: var(--text-mute); }
+  .row-right { flex-shrink: 0; display: flex; align-items: center; gap: 12px; }
+  .pill {
+    height: 26px; display: inline-flex; align-items: center; padding: 0 10px;
+    background: var(--pill-bg); border: 1px solid var(--pill-border); border-radius: 13px;
+    font-size: 11px; color: var(--pill-text); cursor: pointer; user-select: none;
+  }
+  .pill:active { filter: brightness(1.4); }
+  .rsize { font-size: 13.5px; color: var(--size); white-space: nowrap; }
+  .msg { font-size: 12px; color: var(--msg); }
   ::-webkit-scrollbar { width: 8px; }
   ::-webkit-scrollbar-thumb { background: #2e2e2e; border-radius: 999px; }
   ::-webkit-scrollbar-track { background: transparent; }
@@ -157,6 +192,18 @@
 <body>
 <div id="app"></div>
 <script type="module">
+const MASKS = {
+  folder: "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000183f3f3f3f3f3f3f3f300000000000003fffffffffffffffffff3000000000003fffffffffffffffffff3000000000003fffffffffffffffffff3000000000003fffffffffffffffffff3000000000003fffffffffffffffffff3000000000003fffffffffffffffffff3000000000003fffffffffffffffffff3000000000003fffffffffffffffffff3000000000003fffffffffffffffffff3000000000003fffffffffffffffffff300000000000184e4e4e4e4e4e4e4e3c000000000000000000000000000000000000000000",
+  archive: "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000060f0f0f0f0f0f0f0f0f0f0f0c0000000f3c3c3c3c3c3c3c3c3c3c3c3c0c00000f3c3c3c3c3c3c3c3c3c3c3c3c0c00000f3c3c0f0f0f0f0f0f3c3c3c3c0c00000f3c3c0f27272727270f3c3c3c0c00000f3c3c0f27272727270f3c3c3c0c00000f3c3c0f27272727270f3c3c3c0c00000f3c3c0f27272727270f3c3c3c0c00000f3c3c0f27272727270f3c3c3c0c00000f3c3c0f27272727270f3c3c3c0c00000f3c3c0f0f0f0f0f0f0f3c3c3c0c0000060f0f0f0f0f0f0f0f0f0f0f0c000000000000000000000000000000000000",
+  home: "00000000000000000000000000000000000000000000000000000000000000000000000000003f3f3f3f000000000000000000003fffffffffffff00000000000000003fffffffffffffffff0000000000003fffffffffffffffffffff000000003fffffff3f3f3f3f3f3fffffff0000003fffff3f0000000000003fffff0000003fffff3f000f0f0f0f003fffff0000003fffff3f000f0f0f0f003fffff0000003fffff3f000f0f0f0f003fffff0000003fffff3f000f0f0f0f003fffff0000003fffff3f000f0f0f0f003fffff0000003fffff3f000f0f0f0f003fffff0000003fffff3f000f0f0f0f003fffff0000003fffff3f000f0f0f0f003fffff0000",
+  text: "000000000000000000000000000000000000000000000000000000000000000000000f3f3f3f3f3f3f3f3f3f3f3f0000000fffffffffffffffffffffffff3c00000fffffffffffffffffffffffff3c00000fffffffffffffffffffffffff3c00000fff78787878787878787878ff3c00000fff78ffffffffffffffff78ff3c00000fff78787878787878787878ff3c00000fff78787878787878787878ff3c00000fff78ffffffffffffffff78ff3c00000fff78ffffffffffffffff78ff3c00000fff78787878787878787878ff3c00000fff78787878787878787878ff3c000006666666666666666666666666180000000000000000000000000000000000",
+  video: "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000060f0f0f0f0f0f0f0f0f0f0f0f0f0f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f00060f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+  image: "000000000000000000000000000000000000000000000000000000000000000000060f0f0f0f0f0f0f0f0f0f0f0f0f0f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f3f3f3f3f3f3f3f3f3f3f3f000f3f3f3f0000000000003f3f3f3f3f000f3f3f00000000000000003f3f3f3f000f3f3f000f0f0f0f0f0f003f3f3f3f000f3f3f000f0f0f0f0f0f003f3f3f3f000f3f3f000f0f0f0f3f3f003f3f3f3f000f3f3f000f0f0f3f3f3f003f3f3f3f000f3f3f000f0f3f3f3f3f003f3f3f3f000f3f3f000f3f3f3f3f3f003f3f3f3f00060f0f00000000000000000f0f0f0f00000000000000000000000000000000",
+  music: "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f0ff0f0f0f03c00000000000000000f7878ffffffff3c000000000000000f787878ffffffff3c0000000000000f78787800ffffffff3c00000000000f7878780000ffffffff3c000000000f7878780000ffffffff3c000000000f7878780000ffffffff3c00000000000f78787800ffffffff3c0000000000000f78787800ffffff3c000000000000000f7878780000000000000000000000000f787878787878787878780000000000060f0f0f0f0f0f0f0f0f0f0f00000000000000000000000000000000000000",
+  plus: "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003f3f3f3f0000000000000000000000003f3f3f3f0000000000000000000000003f3f3f3f0000000000000000000000003f3f3f3f0000000000000000000000003f3f3f3f0000000000003f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f0000000000003f3f3f3f0000000000000000000000003f3f3f3f0000000000000000000000003f3f3f3f0000000000000000000000003f3f3f3f000000000000",
+  sort: "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003f3f3f3f3f3f3f3f3f3f3f00000000003f3f3f3f3f3f3f3f3f3f3f0000000000000000000000000000000000000000003f3f3f3f3f3f3f0000000000000000003f3f3f3f3f3f3f000000000000000000000000000000000000000000000000003f3f3f3f3f00000000000000000000003f3f3f3f3f0000000000000000000000000000000000000000000000000000003f3f3f000000000000000000000000003f3f3f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  cube: "000000000000000000000000000000000000000000003f7878b4b4783c00000000000000003cf0ffffffffffff3c0000000000003cffffb4b4b4b4ffffff3c00000000003cffb4b4b4b4b4b4b4ff3c0000000000003c3c3c3c3c3c3c3cb43c00000000000000000000000000003c3c00000000003c3c3c3c3c3c3c3c3cf0b4000000003cf0ffffb4b4b4b4fffffff03c00003cffffffb4b4b4b4b4b4b4ffff3c00003cffb4b4b4b4b4b4b4b4b4b4ff3c00003cffb4b4b4b4b4b4b4b4b4b4ff3c00003cffb4b4b4b4b4b4b4b4b4b4ff3c0000003cffffb4b4b4b4b4b4b4ff3c00000000003c3c3c3c3c3c3c3c3c3c000000000000000000000000000000000000"
+};
 const ARCHIVE = [".zip", ".7z", ".rar", ".tar", ".gz", ".bz2", ".xz", ".zst", ".tgz", ".apk"];
 const IMAGE = [".png", ".jpg", ".jpeg", ".webp", ".gif"];
 const AUDIO = [".mp3", ".wav", ".ogg", ".flac"];
@@ -210,11 +257,36 @@ const state = {
   path: ROOT_PATH,
   entries: [],
   message: "",
-  scroll: 0
+  scroll: 0,
+  selected: -1,
+  menu: false,
+  clipboard: null
 };
 
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const endsWithAny = (name, list) => list.some((suffix) => name.endsWith(suffix));
+
+function iconSvg(key, size, color) {
+  const hex = MASKS[key];
+  let rects = "";
+  for (let y = 0; y < 16; y += 1) {
+    let x = 0;
+    while (x < 16) {
+      const at = (y * 16 + x) * 2;
+      const value = parseInt(hex.slice(at, at + 2), 16);
+      if (!value) { x += 1; continue; }
+      let run = 1;
+      while (x + run < 16) {
+        const next = (y * 16 + x + run) * 2;
+        if (parseInt(hex.slice(next, next + 2), 16) !== value) break;
+        run += 1;
+      }
+      rects += `<rect x="${x}" y="${y}" width="${run}" height="1" opacity="${(value / 255).toFixed(3)}"/>`;
+      x += run;
+    }
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="${color}">${rects}</svg>`;
+}
 
 function categoryOf(node) {
   if (node.dir) return 1;
@@ -229,6 +301,8 @@ function kindOf(entry) {
   if (endsWithAny(name, VIDEO)) return 5;
   return 2;
 }
+
+const KIND_ICON = ["archive", "folder", "text", "image", "music", "video"];
 
 function formatSize(size) {
   if (size < 1024) return `${size} B`;
@@ -258,18 +332,29 @@ function navigate(node, path) {
   state.path = path;
   state.entries = entries;
   state.message = "";
+  state.selected = -1;
+  state.menu = false;
   state.scroll = 0;
   render();
 }
 
-function parentPath() {
-  if (state.path === ROOT_PATH) return;
-  const cut = state.path.lastIndexOf("/");
-  const next = cut > 0 ? state.path.slice(0, cut) : ROOT_PATH;
-  if (!ROOT_PATH.startsWith(next) && next !== ROOT_PATH) return;
+function pathParts() {
+  if (!state.path.startsWith(ROOT_PATH)) return [];
+  const rest = state.path.slice(ROOT_PATH.length).replace(/^\//, "");
+  return rest ? rest.split("/") : [];
+}
+
+function rootName() {
+  const parts = ROOT_PATH.split("/").filter(Boolean);
+  return parts[parts.length - 1] || "/";
+}
+
+function goToLevel(level) {
+  const parts = pathParts();
+  if (level >= parts.length) return;
+  const next = `${ROOT_PATH}/${parts.slice(0, level + 1).join("/")}`;
   let node = ROOT;
-  const parts = next.split("/").filter(Boolean);
-  for (const part of parts) {
+  for (const part of parts.slice(0, level + 1)) {
     const found = node.children.find((child) => child.dir && child.name === part);
     if (!found) return;
     node = found;
@@ -277,16 +362,11 @@ function parentPath() {
   navigate(node, next);
 }
 
-function tileHtml(category, small) {
-  const cls = small ? "tile sm" : "tile";
-  if (category === 5) return `<span class="${cls}"><span class="glyph">&gt;</span></span>`;
-  if (category === 4) return `<span class="${cls}"><span class="glyph">#</span></span>`;
-  const kind = category === 1 ? "shape dir" : "shape";
-  let inner = "";
-  if (category === 1) inner = `<span class="tab"></span>`;
-  else if (category === 0) inner = `<span class="zip"></span>`;
-  else if (category === 3) inner = `<span class="dot"></span>`;
-  return `<span class="${cls}"><span class="${kind}">${inner}</span></span>`;
+function parentPath() {
+  if (state.path === ROOT_PATH) return;
+  const parts = pathParts();
+  if (parts.length === 1) { navigate(ROOT, ROOT_PATH); return; }
+  goToLevel(parts.length - 2);
 }
 
 function landingHtml() {
@@ -309,33 +389,76 @@ function landingHtml() {
   </div>`;
 }
 
+function crumbsHtml() {
+  const parts = pathParts();
+  let html = `<span class="seg" data-action="home" title="${esc(ROOT_PATH)}">${iconSvg("home", 15, "#d4d4d4")}</span>`;
+  parts.forEach((part, index) => {
+    const active = index + 1 === parts.length;
+    const action = active ? "" : `data-crumb="${index}"`;
+    html += `<span class="seg${active ? " active" : ""}" ${action} title="${esc(part)}"><span class="notch"></span><span class="point"></span>${esc(part)}</span>`;
+  });
+  if (parts.length === 0) {
+    html += `<span class="seg active" title="${esc(rootName())}"><span class="notch"></span><span class="point"></span>${esc(rootName())}</span>`;
+  }
+  return html;
+}
+
+function menuHtml() {
+  if (!state.menu) return "";
+  const items = [
+    [0, "Archive", "archive"], [1, "Folder", "folder"], [2, "Text file", "text"],
+    [3, "Video", "video"], [4, "Image", "image"], [5, "Music", "music"]
+  ];
+  const top = items.slice(0, 3).map(([kind, label, key]) =>
+    `<button class="menu-item" data-create="${kind}">${iconSvg(key, 16, "#d4d4d4")}<span>${label}</span></button>`
+  ).join("");
+  const bottom = items.slice(3).map(([kind, label, key]) =>
+    `<button class="menu-item" data-create="${kind}">${iconSvg(key, 16, "#d4d4d4")}<span>${label}</span></button>`
+  ).join("");
+  return `<div class="menu">${top}<div class="menu-sep"></div>${bottom}</div>`;
+}
+
 function explorerHtml() {
-  const rows = state.entries.map((entry) => {
+  const rows = state.entries.map((entry, index) => {
     const kind = kindOf(entry);
+    const selected = state.selected === index;
     const size = formatSize(entry.size);
-    const action = entry.category === 1 ? `data-open="${esc(entry.rawName)}"` : `data-action="unavailable"`;
+    const pills = selected ? `
+        <span class="pill" data-pill="0" data-idx="${index}">Open</span>
+        <span class="pill" data-pill="1" data-idx="${index}">Rename</span>
+        <span class="pill" data-pill="2" data-idx="${index}">Copy</span>
+        <span class="pill" data-pill="3" data-idx="${index}">Cut</span>
+        <span class="pill" data-pill="4" data-idx="${index}">Paste</span>
+        <span class="pill" data-pill="5" data-idx="${index}">Delete</span>` : "";
     return `
-      <div class="row" ${action}>
-        ${tileHtml(kind, true)}
-        <span class="row-name">${esc(entry.name)}</span>
-        <span class="row-size">${esc(size)}</span>
+      <div class="row${selected ? " sel" : ""}" data-idx="${index}">
+        <div class="row-left">
+          <span class="ibox">${iconSvg(KIND_ICON[kind], 17, "#e8e8e8")}</span>
+          <span class="rname">${esc(entry.name)}</span>
+        </div>
+        <div class="row-right">${pills}<span class="rsize">${esc(size)}</span></div>
       </div>`;
   }).join("");
   return `
   <div class="shell">
     <div class="panel">
-      <div class="crumb" data-action="parent" title="${esc(state.path)}">${esc(state.path)}</div>
       <div class="head">
-        ${tileHtml(1, false)}
-        <span class="brand"><span class="brand-1">Explorer</span><span class="brand-2">Files and folders</span></span>
-      </div>
-      <div class="body">
-        <div class="table">
-          <div class="thead"><span class="cell-name">NAME</span><span class="cell-size">SIZE</span></div>
-          <div class="list" id="list">${rows || `<div class="empty">No entries</div>`}</div>
+        <div class="brand">
+          <span class="brand-box">${iconSvg("folder", 18, "#ffffff")}</span>
+          <span class="brand-title">Explorer</span>
         </div>
-        ${state.message ? `<div class="msg">${esc(state.message)}</div>` : ""}
+        <div class="crumb-bar">${crumbsHtml()}</div>
+        <button class="newbtn" data-action="menu">${iconSvg("plus", 14, "#000000")}<span>New</span></button>
       </div>
+      <div class="table">
+        <div class="thead">
+          <span class="side">${iconSvg("sort", 12, "#7a7a7a")}<span>N A M E</span></span>
+          <span class="side">${iconSvg("cube", 13, "#7a7a7a")}<span>S I Z E</span></span>
+        </div>
+        <div class="list" id="list">${rows}</div>
+      </div>
+      ${state.message ? `<div class="msg">${esc(state.message)}</div>` : ""}
+      ${menuHtml()}
     </div>
   </div>`;
 }
@@ -347,35 +470,157 @@ function render() {
   if (list) list.scrollTop = state.scroll;
 }
 
-function openEntry(name) {
-  const entry = state.entries.find((item) => item.rawName === name);
-  if (!entry || !entry.node.dir) return;
-  const next = state.path === ROOT_PATH ? `${ROOT_PATH}/${name}` : `${state.path}/${name}`;
+function openEntry(index) {
+  const entry = state.entries[index];
+  if (!entry) return;
+  if (!entry.node.dir) {
+    state.message = "External file opening is not supported.";
+    render();
+    return;
+  }
+  const next = state.path === ROOT_PATH ? `${ROOT_PATH}/${entry.rawName}` : `${state.path}/${entry.rawName}`;
   navigate(entry.node, next);
 }
 
-document.addEventListener("click", (event) => {
-  const target = event.target.closest("[data-action], [data-open]");
-  if (!target) return;
-  if (target.dataset.open !== undefined) { openEntry(target.dataset.open); return; }
-  switch (target.dataset.action) {
-    case "launch":
-      state.screen = "explorer";
-      navigate(ROOT, ROOT_PATH);
-      break;
-    case "parent":
-      parentPath();
-      break;
-    case "unavailable":
-      state.message = "External file opening is not supported.";
-      render();
-      break;
+function selectRow(index) {
+  if (state.selected === index) { openEntry(index); return; }
+  state.selected = index;
+  render();
+}
+
+function uniqueName(base) {
+  const names = new Set(state.node.children.map((child) => child.name));
+  if (!names.has(base)) return base;
+  let attempt = 2;
+  while (names.has(`${base} ${attempt}`)) attempt += 1;
+  return `${base} ${attempt}`;
+}
+
+function createEntry(kind) {
+  const names = ["Archive", "Folder", "Text file", "Video", "Image", "Music"];
+  const name = uniqueName(names[kind] || "Entry");
+  state.node.children.push(kind === 1 ? dir(name, []) : file(name, 0));
+  state.message = "";
+  state.menu = false;
+  clearCache(ROOT);
+  const entries = state.node.children.map((child) => ({
+    node: child,
+    rawName: child.name,
+    name: child.name,
+    category: categoryOf(child),
+    sortKey: child.name.toLowerCase(),
+    size: child.dir ? weight(child) : child.size
+  }));
+  entries.sort((a, b) => a.category - b.category
+    || (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0)
+    || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  state.entries = entries;
+  state.selected = -1;
+  render();
+}
+
+function cloneNode(node) {
+  if (node.dir) return dir(node.name, node.children.map(cloneNode));
+  return file(node.name, node.size);
+}
+
+function clearCache(node) {
+  delete node.bytes;
+  if (node.dir) node.children.forEach(clearCache);
+}
+
+function applyPill(kind, index) {
+  const entry = state.entries[index];
+  if (!entry) return;
+  if (kind === 0) { openEntry(index); return; }
+  if (kind === 1) {
+    state.message = "Renaming requires a keyboard.";
+    render();
+    return;
   }
+  if (kind === 2 || kind === 3) {
+    state.clipboard = { node: entry.node, name: entry.rawName, cut: kind === 3, parent: state.node };
+    state.message = kind === 2 ? "Copied." : "Cut.";
+    render();
+    return;
+  }
+  if (kind === 4) {
+    if (!state.clipboard) { render(); return; }
+    const exists = state.node.children.some((child) => child.name === state.clipboard.name);
+    if (state.clipboard.parent === state.node || exists) {
+      state.message = "Destination already exists.";
+      render();
+      return;
+    }
+    const moved = state.clipboard.cut ? state.clipboard.node : cloneNode(state.clipboard.node);
+    if (state.clipboard.cut) {
+      const at = state.clipboard.parent.children.indexOf(state.clipboard.node);
+      if (at >= 0) state.clipboard.parent.children.splice(at, 1);
+      state.clipboard = null;
+    }
+    state.node.children.push(moved);
+    state.message = "";
+    clearCache(ROOT);
+    navigate(state.node, state.path);
+    return;
+  }
+  if (kind === 5) {
+    const at = state.node.children.indexOf(entry.node);
+    if (at >= 0) state.node.children.splice(at, 1);
+    state.message = "";
+    clearCache(ROOT);
+    navigate(state.node, state.path);
+  }
+}
+
+document.addEventListener("click", (event) => {
+  const create = event.target.closest("[data-create]");
+  if (create) { createEntry(Number(create.dataset.create)); return; }
+  const pill = event.target.closest("[data-pill]");
+  if (pill) { applyPill(Number(pill.dataset.pill), Number(pill.dataset.idx)); return; }
+  const crumb = event.target.closest("[data-crumb]");
+  if (crumb) { goToLevel(Number(crumb.dataset.crumb)); return; }
+  const target = event.target.closest("[data-action], [data-idx]");
+  if (!target) return;
+  if (target.dataset.action === "launch") {
+    state.screen = "explorer";
+    navigate(ROOT, ROOT_PATH);
+    return;
+  }
+  if (target.dataset.action === "home") { navigate(ROOT, ROOT_PATH); return; }
+  if (target.dataset.action === "menu") {
+    state.menu = !state.menu;
+    render();
+    return;
+  }
+  if (target.dataset.idx !== undefined) selectRow(Number(target.dataset.idx));
 });
 
 document.addEventListener("scroll", (event) => {
   if (event.target && event.target.id === "list") state.scroll = event.target.scrollTop;
 }, true);
+
+document.addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey && !event.altKey && !event.metaKey)) return;
+  const key = event.key.toLowerCase();
+  if (key === "w") {
+    event.preventDefault();
+    if (!state.entries.length) { state.selected = -1; render(); return; }
+    state.selected = state.selected <= 0 ? state.entries.length - 1 : state.selected - 1;
+    render();
+  } else if (key === "s") {
+    event.preventDefault();
+    if (!state.entries.length) { state.selected = -1; render(); return; }
+    state.selected = state.selected >= state.entries.length - 1 ? 0 : state.selected + 1;
+    render();
+  } else if (key === "a") {
+    event.preventDefault();
+    parentPath();
+  } else if (key === "d" || key === "e") {
+    event.preventDefault();
+    if (state.selected >= 0) openEntry(state.selected);
+  }
+});
 
 render();
 </script>
