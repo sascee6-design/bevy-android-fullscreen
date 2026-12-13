@@ -224,7 +224,7 @@ jobs:
       - name: Build Linux
         run: |
           mkdir -p .cargo delivery
-          printf '[profile.release]\nopt-level = 3\nlto = "fat"\ncodegen-units = 1\nstrip = "symbols"\npanic = "abort"\n\n[build]\nrustflags = ["-C", "target-cpu=generic", "-Zlocation-detail=none", "-Zfmt-debug=none", "-Zshare-generics=yes", "-Clink-arg=-Wl,--gc-sections", "-Clink-arg=-Wl,--emit-relocs"]\n' > .cargo/config.toml
+          printf '[profile.release]\nopt-level = 3\nlto = "fat"\ncodegen-units = 1\nstrip = "none"\npanic = "abort"\n\n[build]\nrustflags = ["-C", "target-cpu=generic", "-Zlocation-detail=none", "-Zfmt-debug=none", "-Zshare-generics=yes", "-Clink-arg=-Wl,--gc-sections", "-Clink-arg=-Wl,--emit-relocs"]\n' > .cargo/config.toml
           cargo build --release --manifest-path Crates/Arxumbra-desktop/Cargo.toml
           BOLT="$(command -v llvm-bolt || true)"
           if [ -z "$BOLT" ]; then BOLT="$(ls /usr/lib/llvm-*/bin/llvm-bolt 2>/dev/null | head -n1 || true)"; fi

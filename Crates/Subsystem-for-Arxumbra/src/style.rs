@@ -1,17 +1,16 @@
 use bevy::asset::{AssetId, RenderAssetUsages};
 use bevy::image::{Image, TRANSPARENT_IMAGE_HANDLE};
-use bevy::math::Rot2;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::text::{
     Font, FontFeatures, FontStyle, FontSize, FontSmoothing, FontVariations, FontWeight, FontSource,
     FontWidth, TextFont,
 };
+use bevy::ui::widget::{ImageNode, NodeImageMode};
 use bevy::ui::{
     AlignContent, AlignItems, AlignSelf, BoxSizing, BorderRadius, Display, FlexDirection, FlexWrap,
-    GridAutoFlow, GridPlacement, ImageNode, InlineDirection, JustifyContent, JustifyItems,
-    JustifySelf, Node, NodeImageMode, Overflow, OverflowClipMargin, PositionType, UiRect, UiTransform,
-    Val, VisualBox,
+    GridAutoFlow, GridPlacement, InlineDirection, JustifyContent, JustifyItems, JustifySelf, Node,
+    Overflow, OverflowClipMargin, PositionType, UiRect, Val, VisualBox,
 };
 use std::marker::PhantomData;
 

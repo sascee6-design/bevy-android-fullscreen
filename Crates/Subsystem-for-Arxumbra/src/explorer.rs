@@ -1226,7 +1226,7 @@ fn size_cell(parent: &mut ChildSpawnerCommands, bytes: Option<u64>, index: usize
         Some(bytes) => format_size(bytes),
         None => "\u{2014}".to_string(),
     };
-    let marker = parent.spawn((
+    let mut marker = parent.spawn((
         Text::new(text),
         TextFont {
             font_size: FontSize::Px(13.0),
